@@ -18,6 +18,8 @@ import { analyticsRouter } from './routes/analyticsRoutes.js';
 import { profileRouter } from './routes/profileRoutes.js';
 import { notificationRouter } from './routes/notificationRoutes.js';
 import { uploadRouter } from './routes/uploadRoutes.js';
+import { adminRouter } from './routes/adminRoutes.js';
+
 
 export const app = express();
 
@@ -59,5 +61,7 @@ app.use('/api/v1/notifications', notificationRouter);
 app.use('/api/notifications', notificationRouter);
 app.use('/api/v1/upload', uploadRouter);
 app.use('/api/upload', uploadRouter);
+app.use('/api/v1/admin', adminRouter);
+app.use('/api/admin', adminRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);

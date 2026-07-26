@@ -5,14 +5,14 @@ import { CommunityPost } from '../models/Community.js';
 import { Achievement, Challenge, XPActivity } from '../models/Gamification.js';
 import { ensureChallenges, grantXp, progress, unlockAchievements, shopItems } from '../services/gamificationService.js';
 
-const careerScore = ({ resume, coding, interviews, community, xp }) => ({
-  overall: Math.min(100, Math.round(resume * 0.25 + Math.min(100, coding * 12) * 0.25 + Math.min(100, interviews * 18 + 35) * 0.2 + Math.min(100, community * 15 + 30) * 0.1 + Math.min(100, xp / 20) * 0.2)),
+const careerScore = ({ resume, coding, interviews, community }) => ({
+  overall: Math.min(100, Math.round(resume * 0.30 + Math.min(100, coding * 12) * 0.30 + Math.min(100, interviews * 18 + 35) * 0.30 + Math.min(100, community * 15 + 30) * 0.10)),
   resume,
   coding: Math.min(100, coding * 12),
   communication: Math.min(100, interviews * 18 + 35),
-  projects: Math.min(100, xp / 18),
+  projects: Math.min(100, Math.round(coding * 10 + 40)),
   community: Math.min(100, community * 15 + 30),
-  learning: Math.min(100, xp / 15)
+  learning: Math.min(100, Math.round(interviews * 15 + coding * 5 + 40))
 });
 
 export const profile = async (req, res, next) => {
@@ -72,8 +72,7 @@ export const profile = async (req, res, next) => {
         resume: populatedUser.resumeScore || 40,
         coding,
         interviews,
-        community,
-        xp: populatedUser.xp
+        community
       })
     });
   } catch (error) {

@@ -14,7 +14,7 @@ const bounded = (value) => Math.max(0, Math.min(100, Math.round(Number(value) ||
 export const buildAssessmentContext = async (user) => {
   const resume = await Resume.findOne({ user: user.id }).sort({ createdAt: -1 }).select('+extractedText');
   return {
-    profile: { name: user.name, level: user.level, xp: user.xp, streak: user.streak, interviewStats: user.interviewStats, codingStats: user.codingStats, resumeScore: user.resumeScore },
+    profile: { name: user.name, streak: user.streak, interviewStats: user.interviewStats, codingStats: user.codingStats, resumeScore: user.resumeScore },
     resume: resume ? { atsScore: resume.atsScore, skills: resume.skills, missingSkills: resume.missingSkills, targetRole: resume.targetRole, extractedText: resume.extractedText.slice(0, 15000) } : 'No resume uploaded',
   };
 };

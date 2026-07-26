@@ -60,25 +60,40 @@ export const VideoInterviewPage = () => {
   const toggleFullscreen = async () => {
     if (!containerRef.current) return;
     try {
-      if (!document.fullscreenElement) {
-        await containerRef.current.requestFullscreen();
+      const container = containerRef.current;
+      const requestFS = container.requestFullscreen || container.webkitRequestFullscreen || container.mozRequestFullScreen || container.msRequestFullscreen;
+      
+      if (!isFullscreen) {
+        if (requestFS) {
+          await requestFS.call(container);
+        }
         setIsFullscreen(true);
       } else {
-        await document.exitFullscreen();
+        const exitFS = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+        if (exitFS && (document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement)) {
+          await exitFS.call(document);
+        }
         setIsFullscreen(false);
       }
     } catch (err) {
       console.error('Error toggling fullscreen:', err);
+      setIsFullscreen(!isFullscreen);
     }
   };
 
   useEffect(() => {
     const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
+      setIsFullscreen(!!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement));
     };
     document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    document.addEventListener('mozfullscreenchange', handleFullscreenChange);
+    document.addEventListener('MSFullscreenChange', handleFullscreenChange);
     return () => {
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('mozfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('MSFullscreenChange', handleFullscreenChange);
     };
   }, []);
 
@@ -417,7 +432,7 @@ export const VideoInterviewPage = () => {
   const isChatOpen = panel === 'chat' || panel === 'notes';
 
   return (
-    <div ref={containerRef} className={`flex flex-col bg-[#08070e] text-white ${isFullscreen ? 'h-screen w-screen p-4' : 'h-[calc(100vh-90px)]'}`}>
+    <div ref={containerRef} className={`flex flex-col bg-[#08070e] text-white ${isFullscreen ? 'fixed inset-0 z-50 p-4' : 'h-[calc(100vh-90px)]'}`}>
       {/* Redesigned Header */}
       <header className="flex flex-col sm:flex-row sm:items-center justify-between px-4 py-3 md:px-6 gap-3 border-b border-white/10 bg-[#110f1c] flex-shrink-0">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">

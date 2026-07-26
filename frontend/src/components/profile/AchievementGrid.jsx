@@ -35,7 +35,7 @@ export const AchievementGrid = ({ achievements, activity }) => {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-base font-bold text-violet-100">Achievements & Rankings</h2>
+        <h2 className="text-base font-bold text-violet-100">Achievements & Stats</h2>
         <p className="text-xs text-violet-100/50 mt-0.5">Platform engagement indicators and gamification statistics.</p>
       </div>
 

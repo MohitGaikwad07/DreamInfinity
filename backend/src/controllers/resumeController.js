@@ -11,7 +11,7 @@ export const uploadResume = async (req, res, next) => {
     const extractedText = await extractResumeText(req.file);
     const storedFile = await uploadResumeFile(req.file);
     const resume = await Resume.create({ user: req.user.id, fileUrl: storedFile.secure_url, cloudinaryPublicId: storedFile.public_id, originalFilename: req.file.originalname, mimeType: req.file.mimetype, extractedText, targetRole });
-    const analysis = await analyzeResumeText({ text: extractedText, targetRole, context: { userProfile: { level: req.user.level, xp: req.user.xp } } });
+    const analysis = await analyzeResumeText({ text: extractedText, targetRole, context: {} });
     Object.assign(resume, analysis, { analysisStatus: 'complete' });
     await resume.save();
     req.user.resumeScore = analysis.atsScore;

@@ -20,7 +20,7 @@ const candidateContext = async (user) => {
     Interview.find({ user: user.id, status: 'completed' }).sort({ completedAt: -1 }).limit(3).select('targetRole targetCompany interviewType scores feedback completedAt'),
   ]);
   return {
-    profile: { level: user.level, xp: user.xp, interviewStats: user.interviewStats, codingStats: user.codingStats },
+    profile: { interviewStats: user.interviewStats, codingStats: user.codingStats },
     resume: resume ? { role: resume.targetRole, score: resume.atsScore, skills: resume.skills, text: resume.extractedText?.slice(0, 8000) || '' } : 'No resume available',
     skillGap: skillGap ? { role: skillGap.targetRole, company: skillGap.targetCompany, readiness: skillGap.overallReadiness, strengths: skillGap.strongAreas, improvementAreas: skillGap.improvementAreas, missingSkills: skillGap.missingSkills, recommendations: skillGap.recommendations } : 'No skill-gap assessment available',
     recentInterviewHistory: recentInterviews.map((item) => ({ role: item.targetRole, company: item.targetCompany, type: item.interviewType, scores: item.scores, weaknesses: item.feedback?.weaknesses || [], missedConcepts: item.feedback?.missedConcepts || [] })),

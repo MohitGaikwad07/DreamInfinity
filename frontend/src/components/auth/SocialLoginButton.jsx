@@ -74,7 +74,12 @@ export const SocialLoginButton = ({ provider = 'Google' }) => {
     try {
       const action = await dispatch(loginWithGoogle({ credential: response.credential }));
       if (loginWithGoogle.fulfilled.match(action)) {
-        navigate('/dashboard', { replace: true });
+        const user = action.payload.user;
+        if (user?.role === 'admin') {
+          navigate('/admin/dashboard', { replace: true });
+        } else {
+          navigate('/dashboard', { replace: true });
+        }
       }
     } catch (err) {
       toast.error('Google Sign-In failed.');
@@ -97,7 +102,12 @@ export const SocialLoginButton = ({ provider = 'Google' }) => {
       if (loginWithGoogle.fulfilled.match(action)) {
         toast.success('Signed in with Mock Google Account.');
         setShowMockModal(false);
-        navigate('/dashboard', { replace: true });
+        const user = action.payload.user;
+        if (user?.role === 'admin') {
+          navigate('/admin/dashboard', { replace: true });
+        } else {
+          navigate('/dashboard', { replace: true });
+        }
       }
     } catch (err) {
       toast.error('Mock Sign-In failed.');

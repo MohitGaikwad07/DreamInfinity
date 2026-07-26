@@ -36,26 +36,25 @@ const achievementDefs = [
 ];
 
 const defaults = [
-  { key: 'daily_practice', title: 'Complete one focused practice session', type: 'daily', target: 1, rewardXp: 30, rewardCoins: 5, days: 1 },
-  { key: 'weekly_coding', title: 'Solve 5 coding problems', type: 'weekly', target: 5, rewardXp: 120, rewardCoins: 20, days: 7 },
-  { key: 'monthly_growth', title: 'Earn 500 XP this month', type: 'monthly', target: 500, rewardXp: 250, rewardCoins: 50, days: 30 }
+  { key: 'daily_practice', title: 'Complete one focused practice session', type: 'daily', target: 1, rewardXp: 0, rewardCoins: 5, days: 1 },
+  { key: 'weekly_coding', title: 'Solve 5 coding problems', type: 'weekly', target: 5, rewardXp: 0, rewardCoins: 20, days: 7 }
 ];
 
 export const rewards = {
-  dailyLogin: { action: 'daily_login', xp: 10, coins: 2, description: 'Daily login bonus' },
-  resumeUpload: { action: 'resume_upload', xp: 35, coins: 5, description: 'Resume uploaded and analyzed' },
-  resumeImprovement: { action: 'resume_improvement', xp: 20, coins: 3, description: 'Resume analysis improved' },
-  resumeAtsIncrease: { action: 'resume_ats_increase', xp: 40, coins: 8, description: 'Resume ATS score increased' },
-  aiInterview: { action: 'ai_interview_complete', xp: 60, coins: 10, description: 'AI mock interview completed' },
-  codingInterview: { action: 'coding_interview_complete', xp: 65, coins: 12, description: 'Coding interview completed' },
-  codingSolved: { action: 'coding_solved', xp: 40, coins: 8, description: 'Coding problem solved' },
-  codingAttempt: { action: 'coding_attempt', xp: 8, coins: 1, description: 'Coding problem attempted' },
-  communityPost: { action: 'community_post', xp: 15, coins: 3, description: 'Community experience shared' },
-  communityAnswer: { action: 'community_answer', xp: 8, coins: 2, description: 'Community question answered' },
-  communityUpvote: { action: 'community_upvote', xp: 5, coins: 1, description: 'Received upvote on community post' },
-  helpingUsers: { action: 'helping_users', xp: 12, coins: 3, description: 'Helped other users in community' },
-  roadmap: { action: 'roadmap_complete', xp: 25, coins: 5, description: 'Learning roadmap generated' },
-  companyReadiness: { action: 'company_readiness', xp: 15, coins: 3, description: 'Company readiness assessment completed' },
+  dailyLogin: { action: 'daily_login', xp: 0, coins: 2, description: 'Daily login bonus' },
+  resumeUpload: { action: 'resume_upload', xp: 0, coins: 5, description: 'Resume uploaded and analyzed' },
+  resumeImprovement: { action: 'resume_improvement', xp: 0, coins: 3, description: 'Resume analysis improved' },
+  resumeAtsIncrease: { action: 'resume_ats_increase', xp: 0, coins: 8, description: 'Resume ATS score increased' },
+  aiInterview: { action: 'ai_interview_complete', xp: 0, coins: 10, description: 'AI mock interview completed' },
+  codingInterview: { action: 'coding_interview_complete', xp: 0, coins: 12, description: 'Coding interview completed' },
+  codingSolved: { action: 'coding_solved', xp: 0, coins: 8, description: 'Coding problem solved' },
+  codingAttempt: { action: 'coding_attempt', xp: 0, coins: 1, description: 'Coding problem attempted' },
+  communityPost: { action: 'community_post', xp: 0, coins: 3, description: 'Community experience shared' },
+  communityAnswer: { action: 'community_answer', xp: 0, coins: 2, description: 'Community question answered' },
+  communityUpvote: { action: 'community_upvote', xp: 0, coins: 1, description: 'Received upvote on community post' },
+  helpingUsers: { action: 'helping_users', xp: 0, coins: 3, description: 'Helped other users in community' },
+  roadmap: { action: 'roadmap_complete', xp: 0, coins: 5, description: 'Learning roadmap generated' },
+  companyReadiness: { action: 'company_readiness', xp: 0, coins: 3, description: 'Company readiness assessment completed' },
 };
 
 const updateChallenges = async (userId, action, xp) => {
@@ -70,13 +69,13 @@ const updateChallenges = async (userId, action, xp) => {
     if (challenge.completed && !wasCompleted) {
       const user = await mongoose.model('User').findById(userId);
       if (user) {
-        user.xp += challenge.rewardXp;
+        user.xp = 0;
         user.coins += challenge.rewardCoins;
         await user.save();
         await XPActivity.create({
           user: userId,
           action: `challenge_complete_${challenge.key}`,
-          xp: challenge.rewardXp,
+          xp: 0,
           coins: challenge.rewardCoins,
           description: `Completed challenge: ${challenge.title}`
         });
@@ -92,17 +91,17 @@ export const grantXp = async (user, { action, xp, coins = 0, description }) => {
   const dayGap = last ? Math.floor((new Date(now.toDateString()) - new Date(last.toDateString())) / MS_DAY) : null;
   const streak = dayGap === null ? 1 : dayGap === 0 ? user.streak : dayGap === 1 ? user.streak + 1 : 1;
   
-  user.xp += xp;
+  user.xp = 0;
   user.coins += coins;
   user.streak = streak;
   user.longestStreak = Math.max(user.longestStreak, streak);
-  user.level = levelFor(user.xp);
+  user.level = 1;
   user.lastActivityAt = now;
   await user.save();
   
-  await XPActivity.create({ user: user.id, action, xp, coins, description });
+  await XPActivity.create({ user: user.id, action, xp: 0, coins, description });
   await ensureChallenges(user.id);
-  await updateChallenges(user.id, action, xp);
+  await updateChallenges(user.id, action, 0);
   return user;
 };
 

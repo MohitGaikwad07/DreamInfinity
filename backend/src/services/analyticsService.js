@@ -72,18 +72,17 @@ export const getOrCreateSnapshot = async (userId) => {
   const resume = user.resumeScore || 0;
   const codingScore = Math.min(100, coding * 12);
   const interviewScore = interviews > 0 ? Math.min(100, interviews * 18 + 35) : 0;
-  const skillScore = Math.min(100, Math.round(user.xp / 18));
+  const skillScore = Math.min(100, Math.round(codingScore * 0.5 + interviewScore * 0.5));
   const communicationScore = interviews > 0 ? Math.min(100, interviews * 18 + 35) : 0;
 
   const overall = Math.min(100, Math.round(
-    resume * 0.25 +
-    codingScore * 0.25 +
-    interviewScore * 0.20 +
-    (community > 0 ? Math.min(100, community * 15 + 30) : 0) * 0.1 +
-    Math.min(100, user.xp / 20) * 0.2
+    resume * 0.30 +
+    codingScore * 0.30 +
+    interviewScore * 0.30 +
+    (community > 0 ? Math.min(100, community * 15 + 30) : 0) * 0.1
   ));
 
-  const rank = await User.countDocuments({ xp: { $gt: user.xp } }) + 1;
+  const rank = 1;
 
   snapshot = await AnalyticsSnapshot.create({
     user: userId,
@@ -95,7 +94,7 @@ export const getOrCreateSnapshot = async (userId) => {
     skillScore,
     communicationScore,
     readinessScore: overall,
-    xp: user.xp,
+    xp: 0,
     rank
   });
 
@@ -128,14 +127,13 @@ export const getOverviewAnalytics = async (userId, dateFilter) => {
   const technicalScore = interviewCount > 0 ? Math.min(100, interviewCount * 14 + 40) : 0;
 
   const overall = Math.min(100, Math.round(
-    resumeScore * 0.25 +
-    codingScore * 0.25 +
-    interviewScore * 0.20 +
-    (communityCount > 0 ? Math.min(100, communityCount * 15 + 30) : 0) * 0.1 +
-    Math.min(100, user.xp / 20) * 0.2
+    resumeScore * 0.30 +
+    codingScore * 0.30 +
+    interviewScore * 0.30 +
+    (communityCount > 0 ? Math.min(100, communityCount * 15 + 30) : 0) * 0.1
   ));
 
-  const rank = await User.countDocuments({ xp: { $gt: user.xp } }) + 1;
+  const rank = 1;
 
   return {
     overallCareerScore: overall,
@@ -145,8 +143,8 @@ export const getOverviewAnalytics = async (userId, dateFilter) => {
     communicationScore,
     technicalScore,
     currentRank: rank,
-    xp: user.xp,
-    level: user.level,
+    xp: 0,
+    level: 1,
     currentStreak: user.streak,
     longestStreak: user.longestStreak,
     snapshots: snapshots.map(s => ({
@@ -626,7 +624,6 @@ export const getAIInsights = async (userId) => {
     Candidate Profile:
     - Target Company: ${user.company || 'Google/Amazon/Meta'}
     - Target Role: Software Engineer
-    - Level: ${user.level} (XP: ${user.xp})
     - Resume ATS Score: ${resume.currentAtsScore}%
     - AI Interview Average Score: ${interviews.averageScore}% (Total completed: ${interviews.aiInterviewsCompleted})
     - Technical Score: ${interviews.technicalScore}%, Communication Score: ${interviews.communicationScore}%
@@ -674,7 +671,6 @@ export const getAIWeeklyReport = async (userId) => {
     Weekly Training Stats:
     - Interviews Completed: ${interviews.aiInterviewsCompleted}
     - Coding Problems Solved: ${coding.problemsSolved}
-    - XP Earned this week: 180 XP
     - Current Streak: ${user.streak} days
     - Target: ${user.company || 'FAANG'}
     - Strong Areas: ${skills.strongSkills.join(', ')}
