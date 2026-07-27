@@ -5,7 +5,7 @@ Authenticated users can create, join, and schedule interview rooms through `/api
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | POST | `/create` | Create an active room and unique room ID |
-| POST | `/join` | Join a room by room ID (two participants maximum) |
+| POST | `/join` | Join a room by room ID (three participants maximum) |
 | POST | `/schedule` | Schedule an interview room |
 | GET | `/history` | Get the user's rooms and invitations |
 | POST | `/:roomId/rate` | Submit post-interview rating feedback |

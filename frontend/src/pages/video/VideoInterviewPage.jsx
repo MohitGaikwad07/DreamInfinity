@@ -42,17 +42,15 @@ export const VideoInterviewPage = () => {
   const [message, setMessage] = useState('');
   const [panel, setPanel] = useState('chat'); // 'chat', 'notes', or ''
   const [showEditor, setShowEditor] = useState(false);
-  const [peerStream, setPeerStream] = useState(null);
-  const [participantName, setParticipantName] = useState('');
+  const [remoteStreams, setRemoteStreams] = useState([]);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   
   const [searchParams] = useSearchParams();
 
   const video = useRef();
-  const peerVideo = useRef();
   const stream = useRef();
   const socket = useRef();
-  const peerConnectionRef = useRef();
+  const peerConnections = useRef({});
 
   const containerRef = useRef();
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -103,16 +101,15 @@ export const VideoInterviewPage = () => {
       stream.current.getTracks().forEach((track) => track.stop());
       stream.current = null;
     }
-    if (peerConnectionRef.current) {
-      peerConnectionRef.current.close();
-      peerConnectionRef.current = null;
-    }
+    Object.keys(peerConnections.current).forEach((socketId) => {
+      peerConnections.current[socketId].close();
+    });
+    peerConnections.current = {};
     if (socket.current) {
       socket.current.disconnect();
       socket.current = null;
     }
-    setPeerStream(null);
-    setParticipantName('');
+    setRemoteStreams([]);
     setElapsedSeconds(0);
   }
 
@@ -140,13 +137,6 @@ export const VideoInterviewPage = () => {
     }
   }, [camera]);
 
-  // Handle remote video element source assignment
-  useEffect(() => {
-    if (peerVideo.current && peerStream) {
-      peerVideo.current.srcObject = peerStream;
-    }
-  }, [peerStream]);
-
   // Cleanup connections on unmount
   useEffect(() => {
     return () => {
@@ -154,7 +144,7 @@ export const VideoInterviewPage = () => {
     };
   }, []);
 
-  const createPeerConnection = (activeRoomId) => {
+  const createPeerConnection = (socketId, userName, activeRoomId) => {
     const pc = new RTCPeerConnection({
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
@@ -174,6 +164,7 @@ export const VideoInterviewPage = () => {
       if (event.candidate && socket.current) {
         socket.current.emit('signal', {
           roomId: activeRoomId,
+          to: socketId,
           signal: { type: 'candidate', candidate: event.candidate }
         });
       }
@@ -182,11 +173,17 @@ export const VideoInterviewPage = () => {
     // Capture remote media stream
     pc.ontrack = (event) => {
       if (event.streams && event.streams[0]) {
-        setPeerStream(event.streams[0]);
+        const remoteStream = event.streams[0];
+        setRemoteStreams((prev) => {
+          if (prev.some((p) => p.socketId === socketId)) {
+            return prev.map((p) => p.socketId === socketId ? { ...p, stream: remoteStream } : p);
+          }
+          return [...prev, { socketId, userName, stream: remoteStream }];
+        });
       }
     };
 
-    peerConnectionRef.current = pc;
+    peerConnections.current[socketId] = pc;
     return pc;
   };
 
@@ -224,29 +221,45 @@ export const VideoInterviewPage = () => {
         socket.current.emit('room:join', { roomId: active.roomId });
       });
 
-      // Peer signaling listener
+      // Listen for existing participants list
+      socket.current.on('room:participants', ({ participants }) => {
+        participants.forEach((p) => {
+          setRemoteStreams((prev) => {
+            if (prev.some((item) => item.socketId === p.socketId)) return prev;
+            return [...prev, { socketId: p.socketId, userName: p.name, stream: null }];
+          });
+        });
+      });
+
+      // Peer signaling listener for new arrivals
       socket.current.on('participant:joined', async (data) => {
-        toast.success(`${data.name || 'An interviewer'} joined the room!`);
-        setParticipantName(data.name || 'Participant');
+        toast.success(`${data.name || 'A participant'} joined the room!`);
         
-        // Initiator: Create SDP Offer
-        const pc = createPeerConnection(active.roomId);
+        // Initiator (existing peer): Create peer connection and send offer to the new arrival
+        const pc = createPeerConnection(data.socketId, data.name, active.roomId);
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
         
         socket.current.emit('signal', {
           roomId: active.roomId,
+          to: data.socketId,
           signal: { type: 'offer', offer }
         });
       });
 
-      socket.current.on('signal', async ({ signal }) => {
-        let pc = peerConnectionRef.current;
+      socket.current.on('signal', async ({ from, signal }) => {
+        let pc = peerConnections.current[from];
         
         if (signal.type === 'offer') {
           // Responder: Create peer connection and set remote offer description
           if (!pc) {
-            pc = createPeerConnection(active.roomId);
+            let userName = 'Participant';
+            setRemoteStreams((prev) => {
+              const found = prev.find((p) => p.socketId === from);
+              if (found && found.userName) userName = found.userName;
+              return prev;
+            });
+            pc = createPeerConnection(from, userName, active.roomId);
           }
           await pc.setRemoteDescription(new RTCSessionDescription(signal.offer));
           const answer = await pc.createAnswer();
@@ -254,6 +267,7 @@ export const VideoInterviewPage = () => {
           
           socket.current.emit('signal', {
             roomId: active.roomId,
+            to: from,
             signal: { type: 'answer', answer }
           });
         } else if (signal.type === 'answer') {
@@ -286,10 +300,13 @@ export const VideoInterviewPage = () => {
         dispatch(setCode(value.code));
       });
 
-      socket.current.on('participant:left', () => {
-        toast('The other participant has ended the interview.');
-        cleanupMedia();
-        dispatch(leaveRoom());
+      socket.current.on('participant:left', ({ socketId, name }) => {
+        toast(`${name || 'A participant'} has left the room.`);
+        if (peerConnections.current[socketId]) {
+          peerConnections.current[socketId].close();
+          delete peerConnections.current[socketId];
+        }
+        setRemoteStreams((prev) => prev.filter((p) => p.socketId !== socketId));
       });
 
     } catch (err) {
@@ -333,14 +350,15 @@ export const VideoInterviewPage = () => {
       }
       dispatch(setMedia({ screenShare: true }));
       
-      // Update track inside WebRTC peer connection
-      if (peerConnectionRef.current) {
-        const videoTrack = display.getVideoTracks()[0];
-        const sender = peerConnectionRef.current.getSenders().find(s => s.track?.kind === 'video');
-        if (sender) {
+      // Update track inside all WebRTC peer connections
+      const videoTrack = display.getVideoTracks()[0];
+      Object.keys(peerConnections.current).forEach((socketId) => {
+        const pc = peerConnections.current[socketId];
+        const sender = pc.getSenders().find(s => s.track?.kind === 'video');
+        if (sender && videoTrack) {
           sender.replaceTrack(videoTrack);
         }
-      }
+      });
 
       display.getVideoTracks()[0].onended = () => {
         cleanupScreenShare();
@@ -354,12 +372,15 @@ export const VideoInterviewPage = () => {
     if (video.current && stream.current) {
       video.current.srcObject = stream.current;
     }
-    if (peerConnectionRef.current && stream.current) {
+    if (stream.current) {
       const cameraTrack = stream.current.getVideoTracks()[0];
-      const sender = peerConnectionRef.current.getSenders().find(s => s.track?.kind === 'video');
-      if (sender && cameraTrack) {
-        sender.replaceTrack(cameraTrack);
-      }
+      Object.keys(peerConnections.current).forEach((socketId) => {
+        const pc = peerConnections.current[socketId];
+        const sender = pc.getSenders().find(s => s.track?.kind === 'video');
+        if (sender && cameraTrack) {
+          sender.replaceTrack(cameraTrack);
+        }
+      });
     }
     dispatch(setMedia({ screenShare: false }));
   };
@@ -470,23 +491,41 @@ export const VideoInterviewPage = () => {
         {/* Left Column (Video Section) */}
         <div className={`${isChatOpen ? 'col-span-12 lg:col-span-9' : 'col-span-12'} flex flex-col gap-4 min-h-0`}>
           {/* Video Box Container */}
-          <div className="flex-1 relative rounded-2xl overflow-hidden bg-[#0c0a12] border border-white/5 shadow-2xl flex items-center justify-center min-h-0">
-            {/* Main Remote View */}
-            {peerStream ? (
-              <video 
-                ref={peerVideo} 
-                autoPlay 
-                playsInline 
-                className="h-full w-full object-cover"
-              />
-            ) : (
+          <div className="flex-1 relative rounded-2xl overflow-hidden bg-[#0c0a12] border border-white/5 shadow-2xl min-h-0 flex flex-col justify-center">
+            {remoteStreams.length === 0 ? (
               <div className="text-center space-y-4 animate-pulse">
                 <div className="h-16 w-16 mx-auto rounded-full bg-violet-600/10 border border-violet-500/25 flex items-center justify-center text-violet-400">
                   <FiVideo size={28} />
                 </div>
                 <div className="text-xs text-gray-500 font-semibold tracking-wider uppercase">
-                  Waiting for participant to join...
+                  Waiting for participants to join...
                 </div>
+              </div>
+            ) : (
+              <div className={`grid h-full w-full gap-2 p-2 ${remoteStreams.length === 1 ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'}`}>
+                {remoteStreams.map((peer) => (
+                  <div key={peer.socketId} className="relative rounded-xl overflow-hidden bg-[#161426] border border-white/10 flex items-center justify-center h-full w-full">
+                    {peer.stream ? (
+                      <video
+                        ref={(el) => {
+                          if (el && el.srcObject !== peer.stream) {
+                            el.srcObject = peer.stream;
+                          }
+                        }}
+                        autoPlay
+                        playsInline
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="text-center space-y-2">
+                        <div className="text-xs text-gray-500 font-semibold uppercase">Connecting...</div>
+                      </div>
+                    )}
+                    <div className="absolute bottom-3 left-3 rounded-lg bg-black/60 px-2.5 py-1 text-xs text-white border border-white/5 font-semibold">
+                      {peer.userName || 'Participant'}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -501,7 +540,7 @@ export const VideoInterviewPage = () => {
               />
               {!camera && (
                 <div className="h-8 w-8 rounded-full bg-violet-600 text-white font-bold flex items-center justify-center text-xs">
-                  Y
+                  {user?.name?.[0]?.toUpperCase() || 'Y'}
                 </div>
               )}
               <span className="absolute bottom-2 left-2 rounded bg-black/60 px-1.5 py-0.5 text-[9px] text-white">
@@ -595,7 +634,10 @@ export const VideoInterviewPage = () => {
 
               {/* Participants Indicator */}
               <button 
-                onClick={() => toast('Participants list: You, ' + (participantName || 'Waiting...'))}
+                onClick={() => {
+                  const names = remoteStreams.map(p => p.userName || 'Participant').join(', ');
+                  toast(`Participants: You${names ? ', ' + names : ''}`);
+                }}
                 className="flex flex-col items-center gap-1.5 text-gray-400 hover:text-white transition cursor-pointer"
               >
                 <FiUsers size={18} className="text-white bg-white/5 h-10 w-10 p-2.5 rounded-full border border-white/10 hover:bg-white/10 transition" />
