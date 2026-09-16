@@ -72,7 +72,7 @@ export const AchievementGrid = ({ achievements, activity }) => {
         </h3>
         
         {data.badges.length === 0 ? (
-          <p className="text-xs text-violet-100/40 text-center py-4 italic">No credentials badges unlocked yet. Solve coding challenges to earn badges.</p>
+          <p className="text-xs text-violet-100/40 text-center py-4 italic">No credential badges unlocked yet. Complete mock interviews to earn badges.</p>
         ) : (
           <div className="badge-grid mt-0">
             {data.badges.map((b) => (

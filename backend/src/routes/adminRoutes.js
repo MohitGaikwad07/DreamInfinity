@@ -7,13 +7,7 @@ import {
   updateUser,
   deleteUser,
   getAllThreads,
-  moderateThread,
-  createCompany,
-  updateCompany,
-  deleteCompany,
-  addQuestionToCompany,
-  updateQuestion,
-  deleteQuestion
+  moderateThread
 } from '../controllers/adminController.js';
 
 export const adminRouter = Router();
@@ -35,12 +29,3 @@ adminRouter.get('/community/threads', getAllThreads);
 adminRouter.patch('/community/threads/:id', moderateThread);
 adminRouter.delete('/community/threads/:id', moderateThread);
 
-// Company listings CRUD
-adminRouter.post('/companies', createCompany);
-adminRouter.put('/companies/:id', updateCompany);
-adminRouter.delete('/companies/:id', deleteCompany);
-
-// Company prep questions CRUD
-adminRouter.post('/companies/:id/questions', addQuestionToCompany);
-adminRouter.put('/companies/:companyId/questions/:questionId', updateQuestion);
-adminRouter.delete('/companies/:companyId/questions/:questionId', deleteQuestion);

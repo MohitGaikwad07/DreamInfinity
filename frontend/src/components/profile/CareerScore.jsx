@@ -67,7 +67,7 @@ export const CareerScore = ({ scores }) => {
       <div className="flex items-center justify-between mb-5">
         <div>
           <h2 className="text-base font-bold text-violet-100">AI Skill Metrics</h2>
-          <p className="text-xs text-violet-100/50 mt-0.5">Calculated by platform engagement, coding submissions, and mock transcripts.</p>
+          <p className="text-xs text-violet-100/50 mt-0.5">Calculated by platform engagement, resume score, and mock transcripts.</p>
         </div>
       </div>
 

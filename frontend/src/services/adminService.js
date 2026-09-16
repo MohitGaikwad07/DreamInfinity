@@ -24,22 +24,4 @@ export const adminService = {
 
   deleteThread: (id) =>
     apiClient.delete(`/admin/community/threads/${id}`).then(({ data }) => data),
-
-  createCompany: (payload) =>
-    apiClient.post('/admin/companies', payload).then(({ data }) => data),
-
-  updateCompany: (id, payload) =>
-    apiClient.put(`/admin/companies/${id}`, payload).then(({ data }) => data),
-
-  deleteCompany: (id) =>
-    apiClient.delete(`/admin/companies/${id}`).then(({ data }) => data),
-
-  addQuestion: (companyId, payload) =>
-    apiClient.post(`/admin/companies/${companyId}/questions`, payload).then(({ data }) => data),
-
-  updateQuestion: (companyId, questionId, payload) =>
-    apiClient.put(`/admin/companies/${companyId}/questions/${questionId}`, payload).then(({ data }) => data),
-
-  deleteQuestion: (companyId, questionId) =>
-    apiClient.delete(`/admin/companies/${companyId}/questions/${questionId}`).then(({ data }) => data),
 };

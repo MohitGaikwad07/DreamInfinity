@@ -7,17 +7,11 @@ export const analyticsService = {
   interviews: (params) =>
     apiClient.get('/analytics/interviews', { params }).then(({ data }) => data),
 
-  coding: (params) =>
-    apiClient.get('/analytics/coding', { params }).then(({ data }) => data),
-
   resume: () =>
     apiClient.get('/analytics/resume').then(({ data }) => data),
 
   skills: () =>
     apiClient.get('/analytics/skills').then(({ data }) => data),
-
-  companyReadiness: () =>
-    apiClient.get('/analytics/company-readiness').then(({ data }) => data),
 
   learning: () =>
     apiClient.get('/analytics/learning').then(({ data }) => data),

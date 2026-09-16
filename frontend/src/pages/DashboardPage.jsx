@@ -4,15 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import { loadInterviewDashboard } from '../redux/slices/interviewSlice.js';
 import { 
   loadAnalyticsOverview,
-  loadCodingAnalytics,
-  loadResumeAnalytics,
-  loadCompanyReadiness
+  loadResumeAnalytics
 } from '../redux/slices/analyticsSlice.js';
 import { 
   Area, 
   AreaChart, 
-  Bar, 
-  BarChart, 
   CartesianGrid, 
   Line, 
   LineChart, 
@@ -22,7 +18,6 @@ import {
   YAxis 
 } from 'recharts';
 import { 
-  FiCode, 
   FiFileText, 
   FiMessageCircle, 
   FiMic, 
@@ -31,6 +26,7 @@ import {
   FiAward, 
   FiBarChart2, 
   FiTrendingUp, 
+  FiBriefcase,
   FiX 
 } from 'react-icons/fi';
 import { StatCard } from '../components/dashboard/StatCard.jsx';
@@ -43,12 +39,12 @@ import { updateUserDirectly } from '../redux/slices/authSlice.js';
 import { apiClient } from '../services/apiClient.js';
 import toast from 'react-hot-toast';
 
-const statIcons = [FiMic, FiAward, FiCode, FiFileText, FiUsers, FiBarChart2];
+const statIcons = [FiMic, FiAward, FiTrendingUp, FiFileText, FiUsers, FiBarChart2];
 
 const actions = [
   [FiUploadCloud, 'Upload Resume', 'Get immediate AI feedback', 'tone-purple', '/resume'],
   [FiMic, 'Start AI Interview', 'Practise your next round', 'tone-pink', '/mock-interview'],
-  [FiCode, 'Practice Coding', 'Solve a curated problem', 'tone-blue', '/coding'],
+  [FiBriefcase, 'Skill Gap Analysis', 'Identify target role gaps', 'tone-blue', '/skill-gap'],
   [FiMessageCircle, 'Ask AI', 'Get a focused study plan', 'tone-indigo', '/assistant'],
   [FiUsers, 'Browse Community', 'Learn from real experiences', 'tone-cyan', '/community']
 ];
@@ -60,7 +56,7 @@ export const DashboardPage = () => {
   
   // Real aggregates selectors
   const interviewDashboard = useSelector((state) => state.interview.dashboard);
-  const { overview, coding, resume, readiness } = useSelector((state) => state.analytics);
+  const { overview, resume } = useSelector((state) => state.analytics);
 
   const [verifying, setVerifying] = useState(false);
   const [verCode, setVerCode] = useState('');
@@ -69,16 +65,14 @@ export const DashboardPage = () => {
   useEffect(() => {
     dispatch(loadInterviewDashboard());
     dispatch(loadAnalyticsOverview({ range: '30d' }));
-    dispatch(loadCodingAnalytics({ range: '30d' }));
     dispatch(loadResumeAnalytics());
-    dispatch(loadCompanyReadiness());
   }, [dispatch]);
 
   // Construct real KPI metrics
   const metrics = [
     ['Total Interviews', String(interviewDashboard?.total || 0), 'Completed mock sessions'], 
     ['AI Interviews', String(interviewDashboard?.total || 0), 'Saved interview history'], 
-    ['Coding Problems', String(user?.codingStats?.problemsSolved || 0), 'Problems successfully solved'], 
+    ['Platform XP', String(user?.xp || 0), 'Earned experience points'], 
     ['Resume Score', `${overview?.resumeScore || 0}%`, 'Parsed ATS score'], 
     ['Weak Areas', String(interviewDashboard?.weakAreas?.length || 0), 'Key topics to improve'], 
     ['Average Score', `${interviewDashboard?.averageScore || 0}%`, 'Mock evaluations average']
@@ -87,30 +81,19 @@ export const DashboardPage = () => {
   // Dynamic values maps
   const interviewProgress = interviewDashboard?.progress?.length ? interviewDashboard.progress : [];
 
-  const codingData = coding?.topicPerformance?.length 
-    ? coding.topicPerformance.map(item => ({ name: item.name, value: item.averageScore })) 
-    : [];
-
   const resumeData = resume?.versions?.length 
     ? resume.versions.map(item => ({ name: item.versionName, value: item.score })) 
     : [];
 
   const careerScore = overview?.overallCareerScore || 0;
-
-  const solvedCount = user?.codingStats?.problemsSolved || 0;
-  const codingGoalProgress = `${Math.min(100, Math.round((solvedCount / 15) * 100))}%`;
   const interviewGoalProgress = (interviewDashboard?.total || 0) > 0 ? '100%' : '0%';
 
   const goals = [
     ['Daily goal', 'Complete one mock interview', interviewGoalProgress],
-    ['Weekly goal', 'Solve 15 coding problems', codingGoalProgress],
-    ['Interview reminder', 'Amazon SDE practice', (interviewDashboard?.total || 0) > 0 ? 'Completed mock practice' : 'No mock sessions scheduled'],
-    ['Coding reminder', 'Algorithm preparation session', solvedCount > 0 ? 'Ready for next challenge' : 'No algorithm logs recorded']
+    ['Weekly goal', 'Analyze target role skill gaps', (overview?.resumeScore || 0) > 0 ? '100%' : '50%'],
+    ['Interview reminder', 'Target role practice', (interviewDashboard?.total || 0) > 0 ? 'Completed mock practice' : 'No mock sessions scheduled'],
+    ['Profile recommendation', 'Improve ATS keywords on resume', (overview?.resumeScore || 0) >= 80 ? 'Target achieved' : 'Action recommended']
   ];
-
-  const companyData = readiness?.companies?.length
-    ? readiness.companies.map(c => [c.company, c.score])
-    : [];
 
   const handleSendVerification = async () => {
     try {
@@ -226,24 +209,6 @@ export const DashboardPage = () => {
           )}
         </ChartCard>
 
-        <ChartCard title="Coding progress" subtitle="Topic mastery">
-          {codingData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={codingData}>
-                <CartesianGrid stroke="#ffffff0d" vertical={false} />
-                <XAxis dataKey="name" stroke="#b9b4c9" fontSize={11} axisLine={false} tickLine={false} />
-                <YAxis hide />
-                <Tooltip contentStyle={{ background: '#181421', border: '1px solid #ffffff1f', borderRadius: 10 }} />
-                <Bar dataKey="value" fill="#3979ed" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="flex h-[220px] items-center justify-center text-xs text-gray-500">
-              Solve algorithm problems to show topic mastery.
-            </div>
-          )}
-        </ChartCard>
-
         <ChartCard title="Resume improvement" subtitle="Score across versions">
           {resumeData.length > 0 ? (
             <ResponsiveContainer width="100%" height={220}>
@@ -300,34 +265,6 @@ export const DashboardPage = () => {
         <div className="space-y-5">
           <ActivityCard />
         </div>
-      </section>
-
-      <section className="dash-card company-card">
-        <header>
-          <div>
-            <p className="dash-kicker">TARGET COMPANIES</p>
-            <h3>Company readiness</h3>
-          </div>
-          <span>Based on your profile and practice</span>
-        </header>
-        
-        {companyData.length > 0 ? (
-          <div className="company-grid">
-            {companyData.map(([company, value]) => (
-              <div key={company}>
-                <div>
-                  <b>{company}</b>
-                  <strong>{value}%</strong>
-                </div>
-                <div className="company-progress"><i style={{ width: `${value}%` }} /></div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-6 text-xs text-gray-500">
-            Please run a Skill Gap Assessment to map company readiness benchmarks.
-          </div>
-        )}
       </section>
 
       <FloatingAIButton />

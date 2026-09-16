@@ -1,9 +1,7 @@
 import { User } from '../models/User.js';
-import { Company } from '../models/Company.js';
 import { CommunityPost, CommunityComment } from '../models/Community.js';
 import { Resume } from '../models/Resume.js';
 import { Interview } from '../models/Interview.js';
-import { CodingSubmission } from '../models/CodingSubmission.js';
 import { AppError } from '../utils/AppError.js';
 
 // Aggregate dashboard stats
@@ -11,11 +9,9 @@ export const getDashboardOverviewStats = async (req, res, next) => {
   try {
     const totalUsers = await User.countDocuments();
     const totalAdmins = await User.countDocuments({ role: 'admin' });
-    const totalCompanies = await Company.countDocuments();
     const totalPosts = await CommunityPost.countDocuments();
     const totalResumes = await Resume.countDocuments();
     const totalInterviews = await Interview.countDocuments();
-    const totalCodingSubmissions = await CodingSubmission.countDocuments();
 
     // Fetch user registrations over last 7 days for graphing
     const sevenDaysAgo = new Date();
@@ -30,16 +26,6 @@ export const getDashboardOverviewStats = async (req, res, next) => {
         },
       },
       { $sort: { _id: 1 } },
-    ]);
-
-    // Fetch coding submissions overview (status breakdown)
-    const submissionStats = await CodingSubmission.aggregate([
-      {
-        $group: {
-          _id: '$status',
-          count: { $sum: 1 },
-        },
-      },
     ]);
 
     // Calculate Average Resume Score
@@ -73,13 +59,10 @@ export const getDashboardOverviewStats = async (req, res, next) => {
       stats: {
         totalUsers,
         totalAdmins,
-        totalCompanies,
         totalPosts,
         totalResumes,
         totalInterviews,
-        totalCodingSubmissions,
         userRegistrationStats,
-        submissionStats,
         averageResumeScore,
         totalCoinsCirculation,
         totalXPCirculation,
@@ -178,7 +161,6 @@ export const deleteUser = async (req, res, next) => {
     // Clean up dependent resources gracefully
     await Resume.deleteMany({ user: id });
     await Interview.deleteMany({ user: id });
-    await CodingSubmission.deleteMany({ user: id });
     await CommunityPost.deleteMany({ author: id });
     await CommunityComment.deleteMany({ author: id });
 
@@ -288,182 +270,6 @@ export const moderateThread = async (req, res, next) => {
       success: true,
       message: `Thread status updated to ${status}.`,
       post,
-    });
-  } catch (error) {
-    return next(error);
-  }
-};
-
-// Company Management CRUD
-export const createCompany = async (req, res, next) => {
-  try {
-    const { name, overview, hiringProcess, rounds, eligibility, averagePackage, topics, preparationWeeks } = req.body;
-
-    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
-
-    const existingCompany = await Company.findOne({ slug });
-    if (existingCompany) {
-      throw new AppError('A company with this name already exists.', 400);
-    }
-
-    const company = await Company.create({
-      name,
-      slug,
-      overview,
-      hiringProcess: hiringProcess || [],
-      rounds: rounds || [],
-      eligibility,
-      averagePackage,
-      topics: topics || [],
-      preparationWeeks: Number(preparationWeeks) || 4,
-      questions: [],
-    });
-
-    return res.status(201).json({
-      success: true,
-      message: 'Company created successfully.',
-      company,
-    });
-  } catch (error) {
-    return next(error);
-  }
-};
-
-export const updateCompany = async (req, res, next) => {
-  try {
-    const { id } = req.params;
-    const { name, overview, hiringProcess, rounds, eligibility, averagePackage, topics, preparationWeeks } = req.body;
-
-    const company = await Company.findById(id);
-    if (!company) {
-      throw new AppError('Company not found.', 404);
-    }
-
-    if (name !== undefined) {
-      company.name = name;
-      company.slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
-    }
-    if (overview !== undefined) company.overview = overview;
-    if (hiringProcess !== undefined) company.hiringProcess = hiringProcess;
-    if (rounds !== undefined) company.rounds = rounds;
-    if (eligibility !== undefined) company.eligibility = eligibility;
-    if (averagePackage !== undefined) company.averagePackage = averagePackage;
-    if (topics !== undefined) company.topics = topics;
-    if (preparationWeeks !== undefined) company.preparationWeeks = Number(preparationWeeks);
-
-    await company.save();
-
-    return res.status(200).json({
-      success: true,
-      message: 'Company updated successfully.',
-      company,
-    });
-  } catch (error) {
-    return next(error);
-  }
-};
-
-export const deleteCompany = async (req, res, next) => {
-  try {
-    const { id } = req.params;
-
-    const company = await Company.findByIdAndDelete(id);
-    if (!company) {
-      throw new AppError('Company not found.', 404);
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: 'Company deleted successfully.',
-    });
-  } catch (error) {
-    return next(error);
-  }
-};
-
-// Company Questions Management CRUD
-export const addQuestionToCompany = async (req, res, next) => {
-  try {
-    const { id } = req.params; // Company ID
-    const { text, category, difficulty, tags } = req.body;
-
-    const company = await Company.findById(id);
-    if (!company) {
-      throw new AppError('Company not found.', 404);
-    }
-
-    company.questions.push({
-      text,
-      category,
-      difficulty,
-      tags: tags || [],
-    });
-
-    await company.save();
-
-    return res.status(201).json({
-      success: true,
-      message: 'Question added successfully.',
-      company,
-    });
-  } catch (error) {
-    return next(error);
-  }
-};
-
-export const updateQuestion = async (req, res, next) => {
-  try {
-    const { companyId, questionId } = req.params;
-    const { text, category, difficulty, tags } = req.body;
-
-    const company = await Company.findById(companyId);
-    if (!company) {
-      throw new AppError('Company not found.', 404);
-    }
-
-    const question = company.questions.id(questionId);
-    if (!question) {
-      throw new AppError('Question not found.', 404);
-    }
-
-    if (text !== undefined) question.text = text;
-    if (category !== undefined) question.category = category;
-    if (difficulty !== undefined) question.difficulty = difficulty;
-    if (tags !== undefined) question.tags = tags;
-
-    await company.save();
-
-    return res.status(200).json({
-      success: true,
-      message: 'Question updated successfully.',
-      company,
-    });
-  } catch (error) {
-    return next(error);
-  }
-};
-
-export const deleteQuestion = async (req, res, next) => {
-  try {
-    const { companyId, questionId } = req.params;
-
-    const company = await Company.findById(companyId);
-    if (!company) {
-      throw new AppError('Company not found.', 404);
-    }
-
-    const question = company.questions.id(questionId);
-    if (!question) {
-      throw new AppError('Question not found.', 404);
-    }
-
-    question.deleteOne();
-    await company.save();
-
-    return res.status(200).json({
-      success: true,
-      message: 'Question deleted successfully.',
-      company,
     });
   } catch (error) {
     return next(error);

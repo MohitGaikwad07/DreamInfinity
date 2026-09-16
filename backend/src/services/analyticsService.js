@@ -2,33 +2,12 @@ import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { Interview } from '../models/Interview.js';
 import { InterviewRoom } from '../models/InterviewRoom.js';
-import { CodingSubmission } from '../models/CodingSubmission.js';
 import { Resume } from '../models/Resume.js';
 import { SkillGap } from '../models/SkillGap.js';
 import { CommunityPost, CommunityComment, CommunityFollow } from '../models/Community.js';
 import { Achievement, XPActivity } from '../models/Gamification.js';
 import { AnalyticsSnapshot } from '../models/AnalyticsSnapshot.js';
 import { getAIService } from './ai/index.js';
-
-// Dictionary mapping coding question IDs to DSA Categories and metadata
-const problemDetails = {
-  'two-sum': { difficulty: 'Easy', category: 'Arrays', companies: ['Google', 'Amazon'] },
-  'valid-parentheses': { difficulty: 'Easy', category: 'Stacks', companies: ['Meta', 'Microsoft'] },
-  'number-of-islands': { difficulty: 'Medium', category: 'Graphs', companies: ['Amazon', 'Google'] },
-  'reverse-string': { difficulty: 'Easy', category: 'Strings', companies: ['Google', 'Apple'] },
-  'linked-list-cycle': { difficulty: 'Medium', category: 'Linked Lists', companies: ['Amazon', 'Microsoft'] },
-  'merge-k-sorted-lists': { difficulty: 'Hard', category: 'Linked Lists', companies: ['Google', 'Facebook'] },
-  'binary-tree-inorder': { difficulty: 'Easy', category: 'Trees', companies: ['Amazon', 'Microsoft'] },
-  'climbing-stairs': { difficulty: 'Easy', category: 'Dynamic Programming', companies: ['Google', 'Adobe'] },
-  'coin-change': { difficulty: 'Medium', category: 'Dynamic Programming', companies: ['Amazon', 'Google'] },
-  'lru-cache': { difficulty: 'Hard', category: 'Linked Lists', companies: ['Google', 'Amazon'] },
-  'fibonacci': { difficulty: 'Easy', category: 'Recursion', companies: ['Microsoft'] },
-  'sudoku-solver': { difficulty: 'Hard', category: 'Backtracking', companies: ['Google'] },
-};
-
-const getProblemMeta = (questionId) => {
-  return problemDetails[questionId] || { difficulty: 'Medium', category: 'Arrays', companies: [] };
-};
 
 // Date helper mapping filter queries to dates
 export const resolveDateFilter = (range, startDate, endDate) => {
@@ -63,22 +42,19 @@ export const getOrCreateSnapshot = async (userId) => {
   const user = await User.findById(userId);
   if (!user) return null;
 
-  const [coding, interviews, community] = await Promise.all([
-    CodingSubmission.countDocuments({ user: userId }),
+  const [interviews, community] = await Promise.all([
     Interview.countDocuments({ user: userId }),
     CommunityPost.countDocuments({ author: userId })
   ]);
 
   const resume = user.resumeScore || 0;
-  const codingScore = Math.min(100, coding * 12);
   const interviewScore = interviews > 0 ? Math.min(100, interviews * 18 + 35) : 0;
-  const skillScore = Math.min(100, Math.round(codingScore * 0.5 + interviewScore * 0.5));
+  const skillScore = interviewScore;
   const communicationScore = interviews > 0 ? Math.min(100, interviews * 18 + 35) : 0;
 
   const overall = Math.min(100, Math.round(
-    resume * 0.30 +
-    codingScore * 0.30 +
-    interviewScore * 0.30 +
+    resume * 0.45 +
+    interviewScore * 0.45 +
     (community > 0 ? Math.min(100, community * 15 + 30) : 0) * 0.1
   ));
 
@@ -89,7 +65,6 @@ export const getOrCreateSnapshot = async (userId) => {
     date: new Date(),
     careerScore: overall,
     interviewScore,
-    codingScore,
     resumeScore: resume,
     skillScore,
     communicationScore,
@@ -114,22 +89,19 @@ export const getOverviewAnalytics = async (userId, dateFilter) => {
 
   const snapshots = await AnalyticsSnapshot.find(snapshotQuery).sort({ date: 1 });
 
-  const [codingCount, interviewCount, communityCount] = await Promise.all([
-    CodingSubmission.countDocuments({ user: userId }),
+  const [interviewCount, communityCount] = await Promise.all([
     Interview.countDocuments({ user: userId, status: 'completed' }),
     CommunityPost.countDocuments({ author: userId })
   ]);
 
   const resumeScore = user.resumeScore || 0;
-  const codingScore = Math.min(100, codingCount * 12);
   const interviewScore = interviewCount > 0 ? Math.min(100, interviewCount * 18 + 35) : 0;
   const communicationScore = interviewCount > 0 ? Math.min(100, interviewCount * 18 + 35) : 0;
   const technicalScore = interviewCount > 0 ? Math.min(100, interviewCount * 14 + 40) : 0;
 
   const overall = Math.min(100, Math.round(
-    resumeScore * 0.30 +
-    codingScore * 0.30 +
-    interviewScore * 0.30 +
+    resumeScore * 0.45 +
+    interviewScore * 0.45 +
     (communityCount > 0 ? Math.min(100, communityCount * 15 + 30) : 0) * 0.1
   ));
 
@@ -139,7 +111,6 @@ export const getOverviewAnalytics = async (userId, dateFilter) => {
     overallCareerScore: overall,
     interviewReadinessScore: interviewScore,
     resumeScore,
-    codingScore,
     communicationScore,
     technicalScore,
     currentRank: rank,
@@ -151,7 +122,6 @@ export const getOverviewAnalytics = async (userId, dateFilter) => {
       date: s.date.toISOString().slice(0, 10),
       careerScore: s.careerScore,
       interviewScore: s.interviewScore,
-      codingScore: s.codingScore,
       resumeScore: s.resumeScore
     }))
   };
@@ -304,85 +274,6 @@ export const getInterviewAnalytics = async (userId, dateFilter) => {
   };
 };
 
-export const getCodingAnalytics = async (userId, dateFilter) => {
-  const query = { user: userId };
-  if (dateFilter) {
-    query.createdAt = dateFilter;
-  }
-
-  const submissions = await CodingSubmission.find(query).sort({ createdAt: 1 });
-  const solvedList = submissions.filter(s => s.score?.accuracy === 100);
-
-  const attempted = submissions.length;
-  const solved = solvedList.length;
-  const successRate = attempted > 0 ? Math.round((solved / attempted) * 100) : 0;
-
-  // Language mapping
-  const langCount = {};
-  let totalTime = 0;
-  let totalMem = 0;
-
-  submissions.forEach(s => {
-    langCount[s.language] = (langCount[s.language] || 0) + 1;
-    totalTime += s.result?.executionTime || 0;
-    totalMem += s.result?.memory || 0;
-  });
-
-  const languageDistribution = Object.entries(langCount).map(([k, v]) => ({ name: k, count: v }));
-  const mostUsedLanguage = languageDistribution.sort((a,b) => b.count - a.count)[0]?.name || 'JavaScript';
-
-  // Topic performance and Difficulty distribution
-  const topicStats = {};
-  let easy = 0, medium = 0, hard = 0;
-
-  solvedList.forEach(s => {
-    const meta = getProblemMeta(s.questionId);
-    if (meta.difficulty === 'Easy') easy++;
-    if (meta.difficulty === 'Medium') medium++;
-    if (meta.difficulty === 'Hard') hard++;
-
-    const cat = meta.category;
-    if (!topicStats[cat]) topicStats[cat] = { solved: 0, scoreSum: 0 };
-    topicStats[cat].solved++;
-    topicStats[cat].scoreSum += s.score?.overall || 0;
-  });
-
-  const topicPerformance = Object.entries(topicStats).map(([k, v]) => ({
-    name: k,
-    solved: v.solved,
-    averageScore: Math.round(v.scoreSum / v.solved)
-  }));
-
-  // Solved Over Time
-  const dailySolved = {};
-  solvedList.forEach(s => {
-    const d = s.createdAt ? new Date(s.createdAt) : new Date();
-    const day = isNaN(d.getTime()) ? new Date().toISOString().slice(0, 10) : d.toISOString().slice(0, 10);
-    dailySolved[day] = (dailySolved[day] || 0) + 1;
-  });
-  const problemsSolvedOverTime = Object.entries(dailySolved).map(([k, v]) => ({ date: k, count: v }));
-
-  return {
-    problemsAttempted: attempted,
-    problemsSolved: solved,
-    easyProblemsSolved: easy,
-    mediumProblemsSolved: medium,
-    hardProblemsSolved: hard,
-    successRate,
-    averageExecutionTime: attempted > 0 ? Number((totalTime / attempted).toFixed(3)) : 0,
-    averageMemoryUsage: attempted > 0 ? Number((totalMem / attempted).toFixed(1)) : 0,
-    mostUsedProgrammingLanguage,
-    problemsSolvedOverTime,
-    difficultyDistribution: [
-      { name: 'Easy', count: easy },
-      { name: 'Medium', count: medium },
-      { name: 'Hard', count: hard }
-    ],
-    topicPerformance,
-    languageDistribution
-  };
-};
-
 export const getResumeAnalytics = async (userId) => {
   const resumes = await Resume.find({ user: userId }).sort({ createdAt: 1 });
   const total = resumes.length;
@@ -439,7 +330,6 @@ export const getSkillAnalytics = async (userId) => {
     { subject: 'Resume', A: b.resumeQuality || 50, B: 75, fullMark: 100 },
     { subject: 'Tech Skills', A: b.technicalSkills || 50, B: 80, fullMark: 100 },
     { subject: 'Projects', A: b.projects || 50, B: 85, fullMark: 100 },
-    { subject: 'Coding', A: b.coding || 50, B: 90, fullMark: 100 },
     { subject: 'Comm.', A: b.communication || 50, B: 85, fullMark: 100 },
     { subject: 'Interviews', A: b.interviewPerformance || 50, B: 90, fullMark: 100 }
   ];
@@ -451,35 +341,6 @@ export const getSkillAnalytics = async (userId) => {
     weakSkills: assessment.missingSkills?.slice(0, 2) || [],
     missingSkills: assessment.missingSkills || []
   };
-};
-
-export const getCompanyReadinessAnalytics = async (userId) => {
-  const assessment = await SkillGap.findOne({ user: userId }).sort({ createdAt: -1 });
-  const resumeScore = await Resume.findOne({ user: userId }).sort({ createdAt: -1 }).select('atsScore');
-
-  if (!assessment) {
-    return { companies: [] };
-  }
-
-  const b = assessment.readinessBreakdown || {};
-  const resVal = resumeScore?.atsScore || 65;
-
-  const companies = assessment.companyScores.map(cs => {
-    // readiness breakdown logic: target company base with minor score shifts
-    return {
-      company: cs.company,
-      score: cs.score,
-      breakdown: [
-        { name: 'Resume Match', value: resVal },
-        { name: 'Tech Skills', value: b.technicalSkills || 60 },
-        { name: 'Coding', value: b.coding || 55 },
-        { name: 'Comm.', value: b.communication || 65 },
-        { name: 'Interview Perf.', value: b.interviewPerformance || 50 }
-      ]
-    };
-  });
-
-  return { companies };
 };
 
 export const getLearningAnalytics = async (userId) => {
@@ -545,10 +406,9 @@ export const getCommunityAnalytics = async (userId) => {
 
 // Achievement timeline aggregator
 export const getTimeline = async (userId) => {
-  const [activities, interviews, submissions, achievements, resumes] = await Promise.all([
+  const [activities, interviews, achievements, resumes] = await Promise.all([
     XPActivity.find({ user: userId, action: /level_up/i }).sort({ createdAt: -1 }),
     Interview.find({ user: userId, status: 'completed' }).sort({ completedAt: -1 }).limit(10),
-    CodingSubmission.find({ user: userId, 'score.accuracy': 100 }).sort({ createdAt: -1 }).limit(10),
     Achievement.find({ user: userId }).sort({ earnedAt: -1 }),
     Resume.find({ user: userId }).sort({ createdAt: -1 })
   ]);
@@ -575,17 +435,7 @@ export const getTimeline = async (userId) => {
     });
   });
 
-  // 3. Coding solved
-  submissions.forEach(item => {
-    timeline.push({
-      type: 'coding',
-      title: 'Problem Solved',
-      detail: `Solved: "${item.questionTitle}" in ${item.language.toUpperCase()}`,
-      date: item.createdAt
-    });
-  });
-
-  // 4. Badges unlocked
+  // 3. Badges unlocked
   achievements.forEach(item => {
     timeline.push({
       type: 'badge',
@@ -595,7 +445,7 @@ export const getTimeline = async (userId) => {
     });
   });
 
-  // 5. Resume improvements
+  // 4. Resume improvements
   resumes.forEach((item, idx) => {
     timeline.push({
       type: 'resume',
@@ -613,22 +463,19 @@ export const getTimeline = async (userId) => {
 
 export const getAIInsights = async (userId) => {
   const user = await User.findById(userId);
-  const [interviews, coding, resume, skills] = await Promise.all([
+  const [interviews, resume, skills] = await Promise.all([
     getInterviewAnalytics(userId, null),
-    getCodingAnalytics(userId, null),
     getResumeAnalytics(userId),
     getSkillAnalytics(userId)
   ]);
 
   const textMetrics = `
     Candidate Profile:
-    - Target Company: ${user.company || 'Google/Amazon/Meta'}
+    - Target Company: ${user.company || 'Tech Companies'}
     - Target Role: Software Engineer
     - Resume ATS Score: ${resume.currentAtsScore}%
     - AI Interview Average Score: ${interviews.averageScore}% (Total completed: ${interviews.aiInterviewsCompleted})
     - Technical Score: ${interviews.technicalScore}%, Communication Score: ${interviews.communicationScore}%
-    - Coding Problems Solved: ${coding.problemsSolved} (Easy: ${coding.easyProblemsSolved}, Medium: ${coding.mediumProblemsSolved}, Hard: ${coding.hardProblemsSolved})
-    - Most Used Programming Language: ${coding.mostUsedProgrammingLanguage}
     - Strong Skill Areas: ${skills.strongSkills.join(', ')}
     - Weak / Missing Skills: ${skills.missingSkills.join(', ')}
   `;
@@ -638,7 +485,7 @@ export const getAIInsights = async (userId) => {
     
     Please output a brief JSON report containing two properties:
     1. "insights": a 3-4 sentence paragraph highlighting recent career readiness progress, strengths, and priority skills to improve.
-    2. "nextAction": a single, extremely actionable next step sentence (e.g. "Solve 3 Graph coding problems." or "Take a System Design mock interview.").
+    2. "nextAction": a single, extremely actionable next step sentence (e.g. "Take a System Design mock interview.").
   `;
 
   try {
@@ -650,7 +497,7 @@ export const getAIInsights = async (userId) => {
     return JSON.parse(rawReply.replace(/^```json\s*|\s*```$/g, '').trim());
   } catch (error) {
     return {
-      insights: `Your resume is currently rated at ${resume.currentAtsScore}% ATS. You have solved ${coding.problemsSolved} coding questions and completed ${interviews.aiInterviewsCompleted} interviews. Keep practicing to generate deeper AI metrics!`,
+      insights: `Your resume is currently rated at ${resume.currentAtsScore}% ATS with ${interviews.aiInterviewsCompleted} interviews completed. Keep practicing to generate deeper AI metrics!`,
       nextAction: 'Take a System Design mock interview.'
     };
   }
@@ -660,9 +507,8 @@ export const getAIWeeklyReport = async (userId) => {
   const user = await User.findById(userId);
   const range7d = resolveDateFilter('7d');
   
-  const [interviews, coding, resume, skills] = await Promise.all([
+  const [interviews, resume, skills] = await Promise.all([
     getInterviewAnalytics(userId, range7d),
-    getCodingAnalytics(userId, range7d),
     getResumeAnalytics(userId),
     getSkillAnalytics(userId)
   ]);
@@ -670,9 +516,8 @@ export const getAIWeeklyReport = async (userId) => {
   const weeklySummaryText = `
     Weekly Training Stats:
     - Interviews Completed: ${interviews.aiInterviewsCompleted}
-    - Coding Problems Solved: ${coding.problemsSolved}
     - Current Streak: ${user.streak} days
-    - Target: ${user.company || 'FAANG'}
+    - Target: ${user.company || 'Tech Companies'}
     - Strong Areas: ${skills.strongSkills.join(', ')}
     - Weak Areas: ${skills.missingSkills.join(', ')}
   `;
@@ -689,8 +534,7 @@ export const getAIWeeklyReport = async (userId) => {
     - strongestSkill: string
     - weakestSkill: string
     - recommendedFocus: string
-    - suggestedCodingProblems: array of strings (list 2-3 problem names)
-    - suggestedMockInterview: string (e.g., "Google Systems Design Mock Room")
+    - suggestedMockInterview: string (e.g., "Full-Stack Mock Room")
     - recommendedLearningTasks: array of strings (list 2-3 roadmap targets)
   `;
 
@@ -703,15 +547,14 @@ export const getAIWeeklyReport = async (userId) => {
     return JSON.parse(rawReply.replace(/^```json\s*|\s*```$/g, '').trim());
   } catch (error) {
     return {
-      achievementsThisWeek: 'Completed practice items in coding and mock interviews.',
-      performanceImprovements: 'Coding success rates are steady.',
+      achievementsThisWeek: 'Completed mock interviews and profile assessments.',
+      performanceImprovements: 'Interview confidence and pacing are steady.',
       areasDeclined: 'No significant decline recorded.',
-      strongestSkill: 'Language syntax and structure',
-      weakestSkill: 'System Design scaling',
-      recommendedFocus: 'Practice data structure problems on trees and graphs.',
-      suggestedCodingProblems: ['Binary Tree Inorder Traversal', 'Number of Islands'],
-      suggestedMockInterview: 'Practice an AI Mock Interview focusing on Graphs.',
-      recommendedLearningTasks: ['Review Dynamic Programming algorithms', 'Optimize resume description details']
+      strongestSkill: 'Communication and structured answers',
+      weakestSkill: 'System Design architecture depth',
+      recommendedFocus: 'Review system design architectural patterns.',
+      suggestedMockInterview: 'Practice an AI Mock Interview focusing on Behavioral and Architecture.',
+      recommendedLearningTasks: ['Review scalable database patterns', 'Optimize resume description details']
     };
   }
 };

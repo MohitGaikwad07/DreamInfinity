@@ -25,17 +25,6 @@ export const loadInterviewAnalytics = createAsyncThunk(
   }
 );
 
-export const loadCodingAnalytics = createAsyncThunk(
-  'analytics/coding',
-  async (params, { rejectWithValue }) => {
-    try {
-      return await analyticsService.coding(params);
-    } catch (e) {
-      return rejectWithValue(msg(e));
-    }
-  }
-);
-
 export const loadResumeAnalytics = createAsyncThunk(
   'analytics/resume',
   async (_, { rejectWithValue }) => {
@@ -52,17 +41,6 @@ export const loadSkillAnalytics = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       return await analyticsService.skills();
-    } catch (e) {
-      return rejectWithValue(msg(e));
-    }
-  }
-);
-
-export const loadCompanyReadiness = createAsyncThunk(
-  'analytics/companyReadiness',
-  async (_, { rejectWithValue }) => {
-    try {
-      return await analyticsService.companyReadiness();
     } catch (e) {
       return rejectWithValue(msg(e));
     }
@@ -131,10 +109,8 @@ const slice = createSlice({
   initialState: {
     overview: null,
     interviews: null,
-    coding: null,
     resume: null,
     skills: null,
-    readiness: null,
     learning: null,
     community: null,
     weeklyReport: null,
@@ -166,10 +142,6 @@ const slice = createSlice({
         state.loading = false;
         state.interviews = action.payload.interviews;
       })
-      .addCase(loadCodingAnalytics.fulfilled, (state, action) => {
-        state.loading = false;
-        state.coding = action.payload.coding;
-      })
       .addCase(loadResumeAnalytics.fulfilled, (state, action) => {
         state.loading = false;
         state.resume = action.payload.resume;
@@ -177,10 +149,6 @@ const slice = createSlice({
       .addCase(loadSkillAnalytics.fulfilled, (state, action) => {
         state.loading = false;
         state.skills = action.payload.skills;
-      })
-      .addCase(loadCompanyReadiness.fulfilled, (state, action) => {
-        state.loading = false;
-        state.readiness = action.payload.readiness;
       })
       .addCase(loadLearningAnalytics.fulfilled, (state, action) => {
         state.loading = false;

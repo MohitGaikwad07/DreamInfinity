@@ -19,8 +19,6 @@ import {
   ResponsiveContainer,
   AreaChart,
   Area,
-  BarChart,
-  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -31,7 +29,7 @@ import { QuickActionCard } from '../../components/dashboard/QuickActionCard.jsx'
 import { ChartCard } from '../../components/dashboard/ChartCard.jsx';
 import toast from 'react-hot-toast';
 
-const statIcons = [FiUsers, FiCpu, FiBriefcase, FiMessageSquare, FiFileText, FiCode];
+const statIcons = [FiUsers, FiCpu, FiMessageSquare, FiFileText];
 
 export const AdminDashboardPage = () => {
   const navigate = useNavigate();
@@ -73,26 +71,17 @@ export const AdminDashboardPage = () => {
   const actions = [
     [FiUsers, 'Manage Users', 'Control roles & economy stats', 'tone-purple', '/admin/users'],
     [FiMessageSquare, 'Moderate Forum', 'Review & hide flagged threads', 'tone-pink', '/admin/community'],
-    [FiBriefcase, 'Company Prep', 'Add roadmaps & question banks', 'tone-blue', '/admin/companies'],
   ];
 
   const metrics = [
     ['Total Users', stats?.totalUsers || 0, 'Registered accounts'],
     ['Total Admins', stats?.totalAdmins || 0, 'System administrators'],
-    ['Companies Added', stats?.totalCompanies || 0, 'Preparation centers'],
     ['Forum Posts', stats?.totalPosts || 0, 'Community discussions'],
     ['Resumes Parsed', stats?.totalResumes || 0, 'AI optimizations'],
-    ['Code Runs', stats?.totalCodingSubmissions || 0, 'Compiler executions']
   ];
 
   // Process registrations for AreaChart
   const regData = stats?.userRegistrationStats || [];
-
-  // Process coding status counts for BarChart
-  const barData = stats?.submissionStats?.map(item => ({
-    name: item._id?.toUpperCase() || 'UNKNOWN',
-    value: item.count
-  })) || [];
 
   return (
     <div className="space-y-7 text-left">
@@ -166,24 +155,6 @@ export const AdminDashboardPage = () => {
           ) : (
             <div className="flex h-[220px] items-center justify-center text-xs text-gray-500">
               No registrations recorded this week.
-            </div>
-          )}
-        </ChartCard>
-
-        <ChartCard title="Coding Submissions" subtitle="Submissions by completion status">
-          {barData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={barData}>
-                <CartesianGrid stroke="#ffffff0d" vertical={false} />
-                <XAxis dataKey="name" stroke="#b9b4c9" fontSize={10} axisLine={false} tickLine={false} />
-                <YAxis hide />
-                <Tooltip contentStyle={{ background: '#181421', border: '1px solid #ffffff1f', borderRadius: 10 }} />
-                <Bar dataKey="value" fill="#3b82f6" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="flex h-[220px] items-center justify-center text-xs text-gray-500">
-              No compilations executed yet.
             </div>
           )}
         </ChartCard>

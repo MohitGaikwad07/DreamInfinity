@@ -6,7 +6,6 @@ const analyticsSnapshotSchema = new mongoose.Schema(
     date: { type: Date, required: true, default: Date.now },
     careerScore: { type: Number, default: 0 },
     interviewScore: { type: Number, default: 0 },
-    codingScore: { type: Number, default: 0 },
     resumeScore: { type: Number, default: 0 },
     skillScore: { type: Number, default: 0 },
     communicationScore: { type: Number, default: 0 },

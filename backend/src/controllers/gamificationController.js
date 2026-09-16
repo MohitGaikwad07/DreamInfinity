@@ -1,24 +1,20 @@
 import { User } from '../models/User.js';
-import { CodingSubmission } from '../models/CodingSubmission.js';
 import { Interview } from '../models/Interview.js';
 import { CommunityPost } from '../models/Community.js';
 import { Achievement, Challenge, XPActivity } from '../models/Gamification.js';
 import { ensureChallenges, grantXp, progress, unlockAchievements, shopItems } from '../services/gamificationService.js';
 
-const careerScore = ({ resume, coding, interviews, community }) => ({
-  overall: Math.min(100, Math.round(resume * 0.30 + Math.min(100, coding * 12) * 0.30 + Math.min(100, interviews * 18 + 35) * 0.30 + Math.min(100, community * 15 + 30) * 0.10)),
+const careerScore = ({ resume, interviews, community }) => ({
+  overall: Math.min(100, Math.round(resume * 0.45 + Math.min(100, interviews * 18 + 35) * 0.45 + Math.min(100, community * 15 + 30) * 0.10)),
   resume,
-  coding: Math.min(100, coding * 12),
   communication: Math.min(100, interviews * 18 + 35),
-  projects: Math.min(100, Math.round(coding * 10 + 40)),
   community: Math.min(100, community * 15 + 30),
-  learning: Math.min(100, Math.round(interviews * 15 + coding * 5 + 40))
+  learning: Math.min(100, Math.round(interviews * 20 + 40))
 });
 
 export const profile = async (req, res, next) => {
   try {
-    const [coding, interviews, community] = await Promise.all([
-      CodingSubmission.countDocuments({ user: req.user.id }),
+    const [interviews, community] = await Promise.all([
       Interview.countDocuments({ user: req.user.id }),
       CommunityPost.countDocuments({ author: req.user.id })
     ]);
@@ -70,7 +66,6 @@ export const profile = async (req, res, next) => {
       shopItems,
       careerScore: careerScore({
         resume: populatedUser.resumeScore || 40,
-        coding,
         interviews,
         community
       })

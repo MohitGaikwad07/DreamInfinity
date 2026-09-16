@@ -33,7 +33,6 @@ export const AdminLayout = () => {
     { name: 'Admin Dashboard', path: '/admin/dashboard', icon: FiHome },
     { name: 'Users Control', path: '/admin/users', icon: FiUsers },
     { name: 'Community Moderation', path: '/admin/community', icon: FiMessageCircle },
-    { name: 'Company Prep Center', path: '/admin/companies', icon: FiTarget },
   ];
 
   return (

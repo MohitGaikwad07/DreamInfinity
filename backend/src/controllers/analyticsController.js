@@ -2,10 +2,8 @@ import {
   resolveDateFilter,
   getOverviewAnalytics,
   getInterviewAnalytics,
-  getCodingAnalytics,
   getResumeAnalytics,
   getSkillAnalytics,
-  getCompanyReadinessAnalytics,
   getLearningAnalytics,
   getCommunityAnalytics,
   getTimeline,
@@ -36,16 +34,6 @@ export const interviews = async (req, res, next) => {
   }
 };
 
-export const coding = async (req, res, next) => {
-  try {
-    const filter = resolveDateFilter(req.query.range, req.query.startDate, req.query.endDate);
-    const result = await getCodingAnalytics(req.user.id, filter);
-    res.json({ success: true, coding: result });
-  } catch (error) {
-    next(error);
-  }
-};
-
 export const resume = async (req, res, next) => {
   try {
     const result = await getResumeAnalytics(req.user.id);
@@ -59,15 +47,6 @@ export const skills = async (req, res, next) => {
   try {
     const result = await getSkillAnalytics(req.user.id);
     res.json({ success: true, skills: result });
-  } catch (error) {
-    next(error);
-  }
-};
-
-export const companyReadiness = async (req, res, next) => {
-  try {
-    const result = await getCompanyReadinessAnalytics(req.user.id);
-    res.json({ success: true, readiness: result });
   } catch (error) {
     next(error);
   }

@@ -9,13 +9,6 @@ const interviewStatsSchema = new mongoose.Schema(
   { _id: false },
 );
 
-const codingStatsSchema = new mongoose.Schema(
-  {
-    problemsSolved: { type: Number, default: 0, min: 0 },
-    submissions: { type: Number, default: 0, min: 0 },
-  },
-  { _id: false },
-);
 
 const userSchema = new mongoose.Schema(
   {
@@ -66,7 +59,6 @@ const userSchema = new mongoose.Schema(
     coins: { type: Number, default: 0, min: 0 },
     lastActivityAt: { type: Date, default: null },
     interviewStats: { type: interviewStatsSchema, default: () => ({}) },
-    codingStats: { type: codingStatsSchema, default: () => ({}) },
     resumeScore: { type: Number, default: 0, min: 0, max: 100 },
     college: { type: String, default: null, trim: true },
     company: { type: String, default: null, trim: true },

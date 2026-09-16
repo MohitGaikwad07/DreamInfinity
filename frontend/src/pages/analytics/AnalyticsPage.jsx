@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   FiBarChart2,
-  FiAward,
-  FiTrendingUp,
   FiCalendar,
   FiCheck,
   FiFileText,
@@ -45,10 +43,8 @@ import {
 import {
   loadAnalyticsOverview,
   loadInterviewAnalytics,
-  loadCodingAnalytics,
   loadResumeAnalytics,
   loadSkillAnalytics,
-  loadCompanyReadiness,
   loadLearningAnalytics,
   completeWeek,
   loadCommunityAnalytics,
@@ -65,10 +61,8 @@ export const AnalyticsPage = () => {
   const {
     overview,
     interviews,
-    coding,
     resume,
     skills,
-    readiness,
     learning,
     community,
     weeklyReport,
@@ -78,7 +72,7 @@ export const AnalyticsPage = () => {
     loading
   } = useSelector((state) => state.analytics);
 
-  // Sub-tab: overview (default), interviews, coding, resume, skills, company, learning, community
+  // Sub-tab: overview (default), interviews, resume, skills, learning, community
   const [activeSubTab, setActiveSubTab] = useState('overview');
   
   // Custom range display toggle
@@ -94,7 +88,6 @@ export const AnalyticsPage = () => {
     fetchFilteredData(selectedRange);
     dispatch(loadResumeAnalytics());
     dispatch(loadSkillAnalytics());
-    dispatch(loadCompanyReadiness());
     dispatch(loadLearningAnalytics());
     dispatch(loadCommunityAnalytics());
     dispatch(loadAIInsights());
@@ -107,7 +100,6 @@ export const AnalyticsPage = () => {
 
     dispatch(loadAnalyticsOverview(params));
     dispatch(loadInterviewAnalytics(params));
-    dispatch(loadCodingAnalytics(params));
   };
 
   const handleRangeChange = (range) => {
@@ -150,7 +142,6 @@ export const AnalyticsPage = () => {
   const isUserNew = 
     !overview?.snapshots?.length && 
     !interviews?.aiInterviewsCompleted && 
-    !coding?.problemsAttempted && 
     !resume?.versions?.length;
 
   return (
@@ -213,10 +204,8 @@ export const AnalyticsPage = () => {
         {[
           ['overview', 'Overview', <FiBarChart2 />],
           ['interviews', 'Interviews', <FiCpu />],
-          ['coding', 'Algorithms & DSA', <FiAward />],
           ['resume', 'Resume Versioning', <FiFileText />],
           ['skills', 'Skill Map', <FiZap />],
-          ['company', 'Company Readiness', <FiTrendingUp />],
           ['learning', 'Roadmap checklist', <FiBookOpen />],
           ['community', 'Community Impact', <FiUsers />]
         ].map(([key, label, icon]) => (
@@ -242,7 +231,7 @@ export const AnalyticsPage = () => {
           <div className="analytics-empty-state">
             <h3 className="text-lg font-bold text-violet-300 mb-2">No Training Data Yet</h3>
             <p className="text-sm text-gray-400 max-w-md mx-auto mb-6">
-              Complete your first AI mock interview, solve a coding question, or upload your resume to populate progress charts!
+              Complete your first AI mock interview or upload your resume to populate progress charts!
             </p>
             <div className="next-best-action-card max-w-lg mx-auto">
               <div className="nba-icon-wrapper">
@@ -271,7 +260,7 @@ export const AnalyticsPage = () => {
                     <div className="text-left">
                       <span className="nba-badge">AI Next Best Action</span>
                       <p className="text-base font-extrabold text-white">{aiInsights.nextAction}</p>
-                      <p className="text-xs text-violet-300/80 mt-1">Based on Amazon targets and graph problem declines.</p>
+                      <p className="text-xs text-violet-300/80 mt-1">Based on target roles and interview analytics.</p>
                     </div>
                     <button 
                       onClick={handleOpenWeeklyReport}
@@ -288,7 +277,7 @@ export const AnalyticsPage = () => {
                     { label: 'Overall Career Score', val: `${overview?.overallCareerScore || 0}%`, sub: 'Combined index', color: 'text-violet-400' },
                     { label: 'Interview Score', val: `${overview?.interviewReadinessScore || 0}%`, sub: 'AI Mock avg', color: 'text-sky-400' },
                     { label: 'Resume ATS Score', val: `${overview?.resumeScore || 0}%`, sub: 'Latest parsed file', color: 'text-emerald-400' },
-                    { label: 'Coding Speed/Score', val: `${overview?.codingScore || 0}%`, sub: 'Average submission', color: 'text-pink-400' }
+                    { label: 'Roadmap Completion', val: `${learning?.roadmapCompletion || 0}%`, sub: 'Checklist progress', color: 'text-amber-400' }
                   ].map((card, idx) => (
                     <div className="kpi-card" key={idx}>
                       <div className="kpi-card-header">
@@ -452,70 +441,7 @@ export const AnalyticsPage = () => {
               </div>
             )}
 
-            {/* Tab 3: Coding */}
-            {activeSubTab === 'coding' && (
-              <div className="space-y-6">
-                
-                {/* Substats */}
-                <div className="kpi-grid">
-                  {[
-                    { label: 'Submissions Solved', val: coding?.problemsSolved || 0, sub: '100% accuracy tests passed' },
-                    { label: 'Submissions Attempted', val: coding?.problemsAttempted || 0, sub: 'Total algorithm submissions' },
-                    { label: 'Average Execution Time', val: `${coding?.averageExecutionTime || 0}s`, sub: 'Speed runtime index' },
-                    { label: 'Average Memory footprint', val: `${coding?.averageMemoryUsage || 0} KB`, sub: 'Memory load allocation' }
-                  ].map((card, idx) => (
-                    <div className="kpi-card" key={idx}>
-                      <span className="text-xs text-gray-400 font-semibold">{card.label}</span>
-                      <span className="kpi-value text-emerald-400 my-2">{card.val}</span>
-                      <span className="text-[10px] text-gray-500 block">{card.sub}</span>
-                    </div>
-                  ))}
-                </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  {/* Problems Solved LineChart */}
-                  <div className="lg:col-span-2 border border-white/6 bg-white/[0.015] rounded-xl p-5">
-                    <h3 className="text-sm font-bold text-emerald-300 mb-4">Algorithms Solved over Time</h3>
-                    <div className="h-[200px] w-full">
-                      {coding?.problemsSolvedOverTime?.length ? (
-                        <ResponsiveContainer width="100%" height="100%">
-                          <LineChart data={coding.problemsSolvedOverTime}>
-                            <XAxis dataKey="date" stroke="rgba(255,255,255,0.4)" fontSize={9} />
-                            <YAxis stroke="rgba(255,255,255,0.4)" fontSize={9} />
-                            <Tooltip contentStyle={{ background: 'rgba(20,20,30,0.95)', border: '1px solid #10b981', color: '#fff', borderRadius: '8px' }} />
-                            <Line type="monotone" dataKey="count" stroke="#10b981" strokeWidth={3} dot={{ r: 4 }} />
-                          </LineChart>
-                        </ResponsiveContainer>
-                      ) : (
-                        <div className="text-center py-12 text-xs text-gray-500">No solved submissions recorded.</div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Topic Performance Gauges */}
-                  <div className="border border-white/6 bg-white/[0.015] rounded-xl p-4 flex flex-col justify-between">
-                    <h3 className="text-sm font-bold text-emerald-300 mb-3">DSA Topic Performance</h3>
-                    <div className="space-y-3 max-h-[220px] overflow-y-auto pr-1">
-                      {coding?.topicPerformance?.length ? (
-                        coding.topicPerformance.map(topic => (
-                          <div key={topic.name}>
-                            <div className="flex justify-between text-xs mb-1">
-                              <span>{topic.name}</span>
-                              <b className="text-emerald-400">{topic.averageScore}% avg ({topic.solved} solved)</b>
-                            </div>
-                            <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
-                              <div className="h-full bg-emerald-500" style={{ width: `${topic.averageScore}%` }} />
-                            </div>
-                          </div>
-                        ))
-                      ) : (
-                        <p className="text-xs text-gray-500">Topic accuracy scores will map here once problems are solved.</p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
 
             {/* Tab 4: Resume */}
             {activeSubTab === 'resume' && (
@@ -617,37 +543,7 @@ export const AnalyticsPage = () => {
               </div>
             )}
 
-            {/* Tab 6: Company Readiness */}
-            {activeSubTab === 'company' && (
-              <div className="border border-white/6 bg-white/[0.015] rounded-xl p-5">
-                <h3 className="text-sm font-bold text-violet-300 mb-4">Target Company Readiness Comparisons</h3>
-                <div className="space-y-6">
-                  {readiness?.companies?.length ? (
-                    readiness.companies.map((comp) => (
-                      <div className="border border-white/5 bg-white/[0.01] rounded-xl p-4" key={comp.company}>
-                        <div className="flex justify-between items-center mb-3">
-                          <b className="text-sm text-white">{comp.company} Preparation Index</b>
-                          <span className="text-base font-extrabold text-violet-400">{comp.score}% Ready</span>
-                        </div>
-                        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                          {comp.breakdown.map((item) => (
-                            <div key={item.name} className="bg-white/[0.01] border border-white/5 rounded-lg p-2.5">
-                              <span className="text-[10px] text-gray-500 block font-semibold">{item.name}</span>
-                              <b className="text-sm text-violet-200 mt-1 block">{item.value}%</b>
-                              <div className="h-1 bg-white/5 rounded-full overflow-hidden mt-2">
-                                <div className="h-full bg-violet-500" style={{ width: `${item.value}%` }} />
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="text-center py-12 text-xs text-gray-500">No company preparation center modules initialized.</div>
-                  )}
-                </div>
-              </div>
-            )}
+
 
             {/* Tab 7: Learning Roadmap checklist */}
             {activeSubTab === 'learning' && (
@@ -784,7 +680,6 @@ export const AnalyticsPage = () => {
                   <div>
                     <h4 className="font-extrabold text-violet-400">Suggested Action Items</h4>
                     <ul className="list-disc pl-5 mt-1 space-y-1">
-                      <li>Coding Problems: {weeklyReport.suggestedCodingProblems?.join(', ')}</li>
                       <li>Mock Interview Room: {weeklyReport.suggestedMockInterview}</li>
                       <li>Learning task: {weeklyReport.recommendedLearningTasks?.join(', ')}</li>
                     </ul>
