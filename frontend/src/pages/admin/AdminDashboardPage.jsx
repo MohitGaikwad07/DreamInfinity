@@ -160,16 +160,16 @@ export const AdminDashboardPage = () => {
         </ChartCard>
       </section>
 
-      {/* Gamification Distribution summary */}
+      {/* Platform Performance Summary */}
       <section className="welcome-panel" style={{ background: 'linear-gradient(100deg, rgba(139, 92, 246, 0.1), rgba(255, 255, 255, 0.02))' }}>
         <div className="level-strip w-full">
           <div>
-            <small>ECONOMY COINS</small>
-            <b className="text-amber-400">{stats?.totalCoinsCirculation?.toLocaleString() || 0}</b>
+            <small>TOTAL USERS</small>
+            <b className="text-violet-400">{stats?.totalUsers?.toLocaleString() || 0}</b>
           </div>
           <div>
-            <small>DISTRIBUTED XP</small>
-            <b className="text-fuchsia-400">{stats?.totalXPCirculation?.toLocaleString() || 0}</b>
+            <small>INTERVIEWS MOCKED</small>
+            <b className="text-cyan-400">{stats?.totalInterviews?.toLocaleString() || 0}</b>
           </div>
           <div>
             <small>AVG RESUME SCORE</small>

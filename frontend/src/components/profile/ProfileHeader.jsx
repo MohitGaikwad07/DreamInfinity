@@ -18,6 +18,7 @@ export const ProfileHeader = ({ profile, activity, isPublic = false }) => {
   const [location, setLocation] = useState(profile?.location || '');
   const [coverBanner, setCoverBanner] = useState(profile?.coverBanner || '');
   const [avatarUrl, setAvatarUrl] = useState(profile?.user?.avatar?.url || activity?.user?.avatar?.url || '');
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const [availabilityStatus, setAvailabilityStatus] = useState(profile?.availabilityStatus || 'open');
 
   useEffect(() => {
@@ -31,6 +32,7 @@ export const ProfileHeader = ({ profile, activity, isPublic = false }) => {
       setLocation(profile.location || '');
       setCoverBanner(profile.coverBanner || '');
       setAvatarUrl(profile.user?.avatar?.url || activity?.user?.avatar?.url || '');
+      setAvatarFailed(false);
       setAvailabilityStatus(profile.availabilityStatus || 'open');
     }
   }, [profile, activity]);
@@ -102,7 +104,13 @@ export const ProfileHeader = ({ profile, activity, isPublic = false }) => {
 
   // Banner details
   const bannerBg = coverBanner || defaultBanner;
-  const userAvatar = avatarUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(activity?.user?.name || 'User')}`;
+  const displayName = activity?.user?.name || 'Professional User';
+  const initials = displayName
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('') || 'U';
 
   return (
     <>
@@ -115,11 +123,18 @@ export const ProfileHeader = ({ profile, activity, isPublic = false }) => {
             className="profile-banner-image"
           />
           <div className="profile-avatar-overlay">
-            <img 
-              src={userAvatar} 
-              alt="Profile Avatar" 
-              className="profile-avatar-image"
-            />
+            {avatarUrl && !avatarFailed ? (
+              <img 
+                src={avatarUrl} 
+                alt={displayName} 
+                className="profile-avatar-image"
+                onError={() => setAvatarFailed(true)}
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-violet-600 to-blue-600 text-white text-2xl font-extrabold select-none">
+                {initials}
+              </div>
+            )}
           </div>
         </div>
 

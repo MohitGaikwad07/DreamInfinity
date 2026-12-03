@@ -13,7 +13,14 @@ export const LoginForm = () => {
   const { loading, error } = useSelector((state) => state.auth);
   const { register, handleSubmit, formState: { errors } } = useForm({ defaultValues: { email: '', password: '' } });
 
-  useEffect(() => { if (error) { toast.error(error); dispatch(clearAuthError()); } }, [error, dispatch]);
+  useEffect(() => {
+    if (error) {
+      toast.error(error);
+      dispatch(clearAuthError());
+    }
+  }, [error, dispatch]);
+
+  useEffect(() => () => { dispatch(clearAuthError()); }, [dispatch]);
   const submit = async (values) => {
     const action = await dispatch(loginUser(values));
     if (loginUser.fulfilled.match(action)) {

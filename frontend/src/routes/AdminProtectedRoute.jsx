@@ -13,7 +13,7 @@ export const AdminProtectedRoute = () => {
     }
   }, [dispatch, token, initialized]);
 
-  if (token && !initialized && loading) {
+  if (token && !initialized) {
     return (
       <div className="auth-canvas grid min-h-screen place-items-center text-violet-100">
         Verifying administrator credentials…

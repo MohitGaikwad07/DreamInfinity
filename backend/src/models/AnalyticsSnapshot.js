@@ -9,9 +9,7 @@ const analyticsSnapshotSchema = new mongoose.Schema(
     resumeScore: { type: Number, default: 0 },
     skillScore: { type: Number, default: 0 },
     communicationScore: { type: Number, default: 0 },
-    readinessScore: { type: Number, default: 0 },
-    xp: { type: Number, default: 0 },
-    rank: { type: Number, default: 0 }
+    readinessScore: { type: Number, default: 0 }
   },
   { timestamps: true, versionKey: false }
 );

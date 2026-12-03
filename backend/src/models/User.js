@@ -52,21 +52,13 @@ const userSchema = new mongoose.Schema(
       default: 'user',
       index: true,
     },
-    xp: { type: Number, default: 0, min: 0 },
-    level: { type: Number, default: 1, min: 1 },
     streak: { type: Number, default: 0, min: 0 },
     longestStreak: { type: Number, default: 0, min: 0 },
-    coins: { type: Number, default: 0, min: 0 },
     lastActivityAt: { type: Date, default: null },
     interviewStats: { type: interviewStatsSchema, default: () => ({}) },
     resumeScore: { type: Number, default: 0, min: 0, max: 100 },
     college: { type: String, default: null, trim: true },
     company: { type: String, default: null, trim: true },
-    friends: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
-    unlockedTitles: { type: [String], default: [] },
-    selectedTitle: { type: String, default: null },
-    unlockedFrames: { type: [String], default: [] },
-    selectedFrame: { type: String, default: null },
     isEmailVerified: { type: Boolean, default: false },
     emailVerificationToken: { type: String, select: false },
     resetPasswordToken: { type: String, select: false },
@@ -81,6 +73,7 @@ userSchema.pre('save', async function hashPassword() {
 });
 
 userSchema.methods.comparePassword = function comparePassword(candidatePassword) {
+  if (!this.password || !candidatePassword) return false;
   return bcrypt.compare(candidatePassword, this.password);
 };
 

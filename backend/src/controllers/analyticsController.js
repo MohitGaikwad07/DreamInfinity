@@ -11,7 +11,6 @@ import {
   getAIWeeklyReport
 } from '../services/analyticsService.js';
 import { SkillGap } from '../models/SkillGap.js';
-import { grantXp } from '../services/gamificationService.js';
 
 export const overview = async (req, res, next) => {
   try {
@@ -70,14 +69,6 @@ export const completeRoadmapWeek = async (req, res, next) => {
     if (!assessment.completedWeeks.includes(week)) {
       assessment.completedWeeks.push(week);
       await assessment.save();
-
-      // Reward XP for completing learning nodes
-      await grantXp(req.user, {
-        action: 'learning_roadmap_week_complete',
-        xp: 20,
-        coins: 4,
-        description: `Completed roadmap milestones: ${week}`
-      });
     }
 
     res.json({

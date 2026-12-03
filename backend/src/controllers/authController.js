@@ -1,7 +1,6 @@
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { generateToken } from '../utils/generateToken.js';
-import { grantXp, rewards } from '../services/gamificationService.js';
 import axios from 'axios';
 
 const sendAuthResponse = (res, statusCode, user) => {
@@ -30,7 +29,10 @@ export const login = async (req, res, next) => {
       throw new AppError('Invalid email or password.', 401);
     }
     const alreadyActiveToday = user.lastActivityAt && user.lastActivityAt.toDateString() === new Date().toDateString();
-    if (!alreadyActiveToday) await grantXp(user, rewards.dailyLogin);
+    if (!alreadyActiveToday) {
+      user.lastActivityAt = new Date();
+      await user.save();
+    }
     return sendAuthResponse(res, 200, user);
   } catch (error) {
     return next(error);
@@ -201,6 +203,11 @@ export const googleLogin = async (req, res, next) => {
         user.isEmailVerified = true;
         needsSave = true;
       }
+      const alreadyActiveToday = user.lastActivityAt && user.lastActivityAt.toDateString() === new Date().toDateString();
+      if (!alreadyActiveToday) {
+        user.lastActivityAt = new Date();
+        needsSave = true;
+      }
       if (needsSave) {
         await user.save();
       }
@@ -211,13 +218,8 @@ export const googleLogin = async (req, res, next) => {
         googleId,
         avatar: picture ? { url: picture } : undefined,
         isEmailVerified: true,
+        lastActivityAt: new Date(),
       });
-      await grantXp(user, rewards.dailyLogin);
-    }
-
-    const alreadyActiveToday = user.lastActivityAt && user.lastActivityAt.toDateString() === new Date().toDateString();
-    if (!alreadyActiveToday) {
-      await grantXp(user, rewards.dailyLogin);
     }
 
     return sendAuthResponse(res, 200, user);
@@ -250,6 +252,11 @@ export const googleMockLogin = async (req, res, next) => {
         user.isEmailVerified = true;
         needsSave = true;
       }
+      const alreadyActiveToday = user.lastActivityAt && user.lastActivityAt.toDateString() === new Date().toDateString();
+      if (!alreadyActiveToday) {
+        user.lastActivityAt = new Date();
+        needsSave = true;
+      }
       if (needsSave) {
         await user.save();
       }
@@ -260,13 +267,8 @@ export const googleMockLogin = async (req, res, next) => {
         googleId: mockGoogleId,
         avatar: picture ? { url: picture } : { url: 'https://lh3.googleusercontent.com/a/default-user' },
         isEmailVerified: true,
+        lastActivityAt: new Date(),
       });
-      await grantXp(user, rewards.dailyLogin);
-    }
-
-    const alreadyActiveToday = user.lastActivityAt && user.lastActivityAt.toDateString() === new Date().toDateString();
-    if (!alreadyActiveToday) {
-      await grantXp(user, rewards.dailyLogin);
     }
 
     return sendAuthResponse(res, 200, user);

@@ -6,7 +6,7 @@ const notificationSchema = new mongoose.Schema({
   message: { type: String, required: true, trim: true },
   type: { 
     type: String, 
-    enum: ['info', 'success', 'warning', 'error', 'xp', 'interview'], 
+    enum: ['info', 'success', 'warning', 'error', 'interview'], 
     default: 'info' 
   },
   isRead: { type: Boolean, default: false, index: true },

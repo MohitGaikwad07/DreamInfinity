@@ -7,7 +7,6 @@ import skillGapReducer from './slices/skillGapSlice.js';
 import interviewReducer from './slices/interviewSlice.js';
 import videoInterviewReducer from './slices/videoInterviewSlice.js';
 import communityReducer from './slices/communitySlice.js';
-import gamificationReducer from './slices/gamificationSlice.js';
 import analyticsReducer from './slices/analyticsSlice.js';
 import profileReducer from './slices/profileSlice.js';
 import notificationReducer from './slices/notificationSlice.js';
@@ -23,7 +22,6 @@ export const store = configureStore({
     interview: interviewReducer, 
     videoInterview: videoInterviewReducer, 
     community: communityReducer, 
-    gamification: gamificationReducer, 
     analytics: analyticsReducer, 
     profile: profileReducer,
     notifications: notificationReducer,

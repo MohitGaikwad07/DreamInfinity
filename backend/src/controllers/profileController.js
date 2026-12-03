@@ -288,7 +288,7 @@ export const generateAiReview = async (req, res, next) => {
 export const getPublicProfile = async (req, res, next) => {
   try {
     const username = req.params.username.toLowerCase();
-    const profile = await Profile.findOne({ username }).populate('user', 'name email avatar xp level streak longestStreak coins');
+    const profile = await Profile.findOne({ username }).populate('user', 'name email avatar streak longestStreak');
     
     if (!profile) {
       throw new AppError('Profile not found.', 404);

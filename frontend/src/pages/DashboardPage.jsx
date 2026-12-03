@@ -2,21 +2,7 @@ import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { loadInterviewDashboard } from '../redux/slices/interviewSlice.js';
-import { 
-  loadAnalyticsOverview,
-  loadResumeAnalytics
-} from '../redux/slices/analyticsSlice.js';
-import { 
-  Area, 
-  AreaChart, 
-  CartesianGrid, 
-  Line, 
-  LineChart, 
-  ResponsiveContainer, 
-  Tooltip, 
-  XAxis, 
-  YAxis 
-} from 'recharts';
+import { loadAnalyticsOverview } from '../redux/slices/analyticsSlice.js';
 import { 
   FiFileText, 
   FiMessageCircle, 
@@ -31,7 +17,6 @@ import {
 } from 'react-icons/fi';
 import { StatCard } from '../components/dashboard/StatCard.jsx';
 import { QuickActionCard } from '../components/dashboard/QuickActionCard.jsx';
-import { ChartCard } from '../components/dashboard/ChartCard.jsx';
 import { RecommendationCard } from '../components/dashboard/RecommendationCard.jsx';
 import { ActivityCard } from '../components/dashboard/ActivityCard.jsx';
 import { FloatingAIButton } from '../components/dashboard/FloatingAIButton.jsx';
@@ -56,7 +41,7 @@ export const DashboardPage = () => {
   
   // Real aggregates selectors
   const interviewDashboard = useSelector((state) => state.interview.dashboard);
-  const { overview, resume } = useSelector((state) => state.analytics);
+  const { overview } = useSelector((state) => state.analytics);
 
   const [verifying, setVerifying] = useState(false);
   const [verCode, setVerCode] = useState('');
@@ -65,27 +50,18 @@ export const DashboardPage = () => {
   useEffect(() => {
     dispatch(loadInterviewDashboard());
     dispatch(loadAnalyticsOverview({ range: '30d' }));
-    dispatch(loadResumeAnalytics());
   }, [dispatch]);
 
   // Construct real KPI metrics
   const metrics = [
     ['Total Interviews', String(interviewDashboard?.total || 0), 'Completed mock sessions'], 
     ['AI Interviews', String(interviewDashboard?.total || 0), 'Saved interview history'], 
-    ['Platform XP', String(user?.xp || 0), 'Earned experience points'], 
+    ['Practice Streak', `${user?.streak || 0} Days`, 'Active practice consistency'], 
     ['Resume Score', `${overview?.resumeScore || 0}%`, 'Parsed ATS score'], 
     ['Weak Areas', String(interviewDashboard?.weakAreas?.length || 0), 'Key topics to improve'], 
     ['Average Score', `${interviewDashboard?.averageScore || 0}%`, 'Mock evaluations average']
   ];
 
-  // Dynamic values maps
-  const interviewProgress = interviewDashboard?.progress?.length ? interviewDashboard.progress : [];
-
-  const resumeData = resume?.versions?.length 
-    ? resume.versions.map(item => ({ name: item.versionName, value: item.score })) 
-    : [];
-
-  const careerScore = overview?.overallCareerScore || 0;
   const interviewGoalProgress = (interviewDashboard?.total || 0) > 0 ? '100%' : '0%';
 
   const goals = [
@@ -182,61 +158,6 @@ export const DashboardPage = () => {
             <StatCard key={title} title={title} value={value} trend={trend} icon={statIcons[index]} index={index} />
           ))}
         </div>
-      </section>
-
-      <section className="dashboard-charts">
-        <ChartCard title="Weekly interview progress" subtitle="Mock sessions completed">
-          {interviewProgress.length > 0 ? (
-            <ResponsiveContainer width="100%" height={220}>
-              <AreaChart data={interviewProgress}>
-                <defs>
-                  <linearGradient id="interviewFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#8b5cf6" stopOpacity=".5" />
-                    <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid stroke="#ffffff0d" vertical={false} />
-                <XAxis dataKey="day" stroke="#b9b4c9" fontSize={12} axisLine={false} tickLine={false} />
-                <YAxis hide />
-                <Tooltip contentStyle={{ background: '#181421', border: '1px solid #ffffff1f', borderRadius: 10 }} />
-                <Area dataKey="value" stroke="#a78bfa" strokeWidth={2.5} fill="url(#interviewFill)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="flex h-[220px] items-center justify-center text-xs text-gray-500">
-              No mock interviews completed this week.
-            </div>
-          )}
-        </ChartCard>
-
-        <ChartCard title="Resume improvement" subtitle="Score across versions">
-          {resumeData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={220}>
-              <LineChart data={resumeData}>
-                <CartesianGrid stroke="#ffffff0d" vertical={false} />
-                <XAxis dataKey="name" stroke="#b9b4c9" fontSize={12} axisLine={false} tickLine={false} />
-                <YAxis hide />
-                <Tooltip contentStyle={{ background: '#181421', border: '1px solid #ffffff1f', borderRadius: 10 }} />
-                <Line type="monotone" dataKey="value" stroke="#34d399" strokeWidth={2.5} dot={{ fill: '#34d399', r: 4 }} />
-              </LineChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="flex h-[220px] items-center justify-center text-xs text-gray-500">
-              Upload your resume versions to track ATS progress.
-            </div>
-          )}
-        </ChartCard>
-
-        <ChartCard title="Skill growth" subtitle="Career Index">
-          <div className="skill-growth">
-            <FiTrendingUp />
-            <strong>{careerScore}%</strong>
-            <p>Overall Career Readiness Index</p>
-            <div>
-              <span style={{ width: `${careerScore}%` }} />
-            </div>
-          </div>
-        </ChartCard>
       </section>
 
       <section className="dashboard-columns">

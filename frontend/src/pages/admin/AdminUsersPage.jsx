@@ -13,7 +13,7 @@ export const AdminUsersPage = () => {
   
   // Edit Modal states
   const [editingUser, setEditingUser] = useState(null);
-  const [editForm, setEditForm] = useState({ name: '', role: 'user', coins: 0, xp: 0, level: 1 });
+  const [editForm, setEditForm] = useState({ name: '', role: 'user' });
 
   // Create Modal states
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -21,10 +21,7 @@ export const AdminUsersPage = () => {
     name: '',
     email: '',
     password: '',
-    role: 'user',
-    coins: 0,
-    xp: 0,
-    level: 1
+    role: 'user'
   });
 
   const fetchUsers = async () => {
@@ -64,10 +61,7 @@ export const AdminUsersPage = () => {
           name: '',
           email: '',
           password: '',
-          role: 'user',
-          coins: 0,
-          xp: 0,
-          level: 1
+          role: 'user'
         });
         fetchUsers();
       }
@@ -81,9 +75,6 @@ export const AdminUsersPage = () => {
     setEditForm({
       name: user.name,
       role: user.role,
-      coins: user.coins || 0,
-      xp: user.xp || 0,
-      level: user.level || 1,
     });
   };
 
@@ -125,7 +116,7 @@ export const AdminUsersPage = () => {
             User Accounts Control
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Monitor user accounts, permissions, and adjust gamification parameters.
+            Monitor user accounts and manage permissions.
           </p>
         </div>
         <button
@@ -180,7 +171,7 @@ export const AdminUsersPage = () => {
                 <th className="px-6 py-4">Name</th>
                 <th className="px-6 py-4">Email</th>
                 <th className="px-6 py-4">Role</th>
-                <th className="px-6 py-4">Gamification</th>
+                <th className="px-6 py-4">Status</th>
                 <th className="px-6 py-4">Joined At</th>
                 <th className="px-6 py-4 text-right">Actions</th>
               </tr>
@@ -218,11 +209,13 @@ export const AdminUsersPage = () => {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-slate-400 text-left">
-                      <div className="flex flex-col gap-0.5 text-xs">
-                        <div>Level: <span className="font-bold text-slate-200">{user.level || 1}</span></div>
-                        <div>Coins: <span className="font-bold text-amber-400">{user.coins || 0}</span></div>
-                        <div>XP: <span className="font-bold text-violet-400">{user.xp || 0}</span></div>
-                      </div>
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                        user.isEmailVerified 
+                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
+                          : 'bg-amber-500/10 text-amber-300 border border-amber-500/20'
+                      }`}>
+                        {user.isEmailVerified ? 'Verified' : 'Unverified'}
+                      </span>
                     </td>
                     <td className="px-6 py-4 text-slate-400 text-left">
                       {new Date(user.createdAt).toLocaleDateString()}
@@ -341,44 +334,6 @@ export const AdminUsersPage = () => {
                 </select>
               </label>
 
-              <div className="grid grid-cols-3 gap-3">
-                <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-slate-300">Level</span>
-                  <input
-                    type="number"
-                    min="1"
-                    required
-                    value={createForm.level}
-                    onChange={(e) => setCreateForm({ ...createForm, level: parseInt(e.target.value) || 1 })}
-                    className="w-full bg-[#1a1727] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500"
-                  />
-                </label>
-
-                <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-slate-300">Coins</span>
-                  <input
-                    type="number"
-                    min="0"
-                    required
-                    value={createForm.coins}
-                    onChange={(e) => setCreateForm({ ...createForm, coins: parseInt(e.target.value) || 0 })}
-                    className="w-full bg-[#1a1727] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500"
-                  />
-                </label>
-
-                <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-slate-300">XP</span>
-                  <input
-                    type="number"
-                    min="0"
-                    required
-                    value={createForm.xp}
-                    onChange={(e) => setCreateForm({ ...createForm, xp: parseInt(e.target.value) || 0 })}
-                    className="w-full bg-[#1a1727] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500"
-                  />
-                </label>
-              </div>
-
               <div className="flex gap-3 justify-end pt-4 border-t border-white/8">
                 <button
                   type="button"
@@ -436,44 +391,6 @@ export const AdminUsersPage = () => {
                   <option value="admin">Admin</option>
                 </select>
               </label>
-
-              <div className="grid grid-cols-3 gap-3">
-                <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-slate-300">Level</span>
-                  <input
-                    type="number"
-                    min="1"
-                    required
-                    value={editForm.level}
-                    onChange={(e) => setEditForm({ ...editForm, level: parseInt(e.target.value) || 1 })}
-                    className="w-full bg-[#1a1727] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500"
-                  />
-                </label>
-
-                <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-slate-300">Coins</span>
-                  <input
-                    type="number"
-                    min="0"
-                    required
-                    value={editForm.coins}
-                    onChange={(e) => setEditForm({ ...editForm, coins: parseInt(e.target.value) || 0 })}
-                    className="w-full bg-[#1a1727] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500"
-                  />
-                </label>
-
-                <label className="block space-y-1.5">
-                  <span className="text-xs font-medium text-slate-300">XP</span>
-                  <input
-                    type="number"
-                    min="0"
-                    required
-                    value={editForm.xp}
-                    onChange={(e) => setEditForm({ ...editForm, xp: parseInt(e.target.value) || 0 })}
-                    className="w-full bg-[#1a1727] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500"
-                  />
-                </label>
-              </div>
 
               <div className="flex gap-3 justify-end pt-4 border-t border-white/8">
                 <button

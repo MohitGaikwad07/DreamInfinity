@@ -2,7 +2,6 @@ import { User } from '../models/User.js';
 import { Resume } from '../models/Resume.js';
 import { Interview } from '../models/Interview.js';
 import { CommunityPost, CommunityComment } from '../models/Community.js';
-import { Achievement } from '../models/Gamification.js';
 import { Profile } from '../models/Profile.js';
 
 /**
@@ -19,14 +18,12 @@ export const aggregateProfileActivity = async (userId) => {
     resumes,
     interviews,
     posts,
-    comments,
-    earnedAchievements
+    comments
   ] = await Promise.all([
     Resume.find({ user: userId }).sort({ createdAt: -1 }),
     Interview.find({ user: userId }).sort({ createdAt: -1 }),
     CommunityPost.find({ author: userId }).sort({ createdAt: -1 }),
-    CommunityComment.find({ author: userId }).sort({ createdAt: -1 }),
-    Achievement.find({ user: userId })
+    CommunityComment.find({ author: userId }).sort({ createdAt: -1 })
   ]);
 
   // 1. Resume Metrics
@@ -64,13 +61,8 @@ export const aggregateProfileActivity = async (userId) => {
   const helpfulScore = posts.reduce((acc, curr) => acc + (curr.helpfulCount || 0) + (curr.votes || 0), 0);
   const communityRank = Math.max(1, 100 - Math.floor(helpfulScore / 5));
 
-  // 5. Achievements & Gamification
-  const badgesList = earnedAchievements.map(a => ({
-    key: a.key,
-    title: a.title,
-    tier: a.tier,
-    earnedAt: a.earnedAt
-  }));
+  // 5. Profile Performance Metrics
+  const badgesList = [];
 
   // Compute overall profile statistics helper
   const profile = await Profile.findOne({ user: userId });
@@ -113,11 +105,8 @@ export const aggregateProfileActivity = async (userId) => {
     user: {
       name: user.name,
       email: user.email,
-      xp: user.xp,
-      level: user.level,
       streak: user.streak,
       longestStreak: user.longestStreak,
-      coins: user.coins,
       avatar: user.avatar
     },
     latestResume: latestResume ? {
@@ -142,8 +131,6 @@ export const aggregateProfileActivity = async (userId) => {
     },
     achievements: {
       badges: badgesList,
-      xp: user.xp,
-      level: user.level,
       longestStreak: user.longestStreak,
       careerScore: calculatedSkillScores.overall,
       interviewReadiness: avgInterviewScore || 0

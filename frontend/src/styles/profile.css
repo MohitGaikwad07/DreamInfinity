@@ -295,3 +295,45 @@
     color: #000 !important;
   }
 }
+
+/* Light theme overrides for profile */
+.light-theme .profile-avatar-overlay {
+  border-color: #ffffff;
+  background: #ede9fe;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+}
+
+.light-theme .circular-chart-wrapper {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+.light-theme .circular-chart-wrapper:hover {
+  background: #f1f5f9;
+}
+
+.light-theme .circular-chart path.bg {
+  stroke: rgba(15, 23, 42, 0.1);
+}
+
+.light-theme .circular-chart-text {
+  fill: #0f172a;
+}
+
+.light-theme .profile-tabs {
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+.light-theme .profile-tab {
+  color: #475569;
+}
+
+.light-theme .profile-tab.active {
+  color: #6d28d9;
+  border-color: #7c3aed;
+}
+
+.light-theme .public-portfolio-wrapper {
+  background: #f8fafc;
+  color: #0f172a;
+}

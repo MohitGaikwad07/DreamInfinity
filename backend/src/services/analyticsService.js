@@ -5,7 +5,6 @@ import { InterviewRoom } from '../models/InterviewRoom.js';
 import { Resume } from '../models/Resume.js';
 import { SkillGap } from '../models/SkillGap.js';
 import { CommunityPost, CommunityComment, CommunityFollow } from '../models/Community.js';
-import { Achievement, XPActivity } from '../models/Gamification.js';
 import { AnalyticsSnapshot } from '../models/AnalyticsSnapshot.js';
 import { getAIService } from './ai/index.js';
 
@@ -68,9 +67,7 @@ export const getOrCreateSnapshot = async (userId) => {
     resumeScore: resume,
     skillScore,
     communicationScore,
-    readinessScore: overall,
-    xp: 0,
-    rank
+    readinessScore: overall
   });
 
   return snapshot;
@@ -113,9 +110,6 @@ export const getOverviewAnalytics = async (userId, dateFilter) => {
     resumeScore,
     communicationScore,
     technicalScore,
-    currentRank: rank,
-    xp: 0,
-    level: 1,
     currentStreak: user.streak,
     longestStreak: user.longestStreak,
     snapshots: snapshots.map(s => ({
@@ -404,28 +398,16 @@ export const getCommunityAnalytics = async (userId) => {
   };
 };
 
-// Achievement timeline aggregator
+// Activity timeline aggregator
 export const getTimeline = async (userId) => {
-  const [activities, interviews, achievements, resumes] = await Promise.all([
-    XPActivity.find({ user: userId, action: /level_up/i }).sort({ createdAt: -1 }),
+  const [interviews, resumes] = await Promise.all([
     Interview.find({ user: userId, status: 'completed' }).sort({ completedAt: -1 }).limit(10),
-    Achievement.find({ user: userId }).sort({ earnedAt: -1 }),
     Resume.find({ user: userId }).sort({ createdAt: -1 })
   ]);
 
   const timeline = [];
 
-  // 1. Level Ups
-  activities.forEach(item => {
-    timeline.push({
-      type: 'level',
-      title: 'Level Up!',
-      detail: item.description || `Reached a new XP benchmark.`,
-      date: item.createdAt
-    });
-  });
-
-  // 2. Interviews completed
+  // 1. Interviews completed
   interviews.forEach(item => {
     timeline.push({
       type: 'interview',
@@ -435,17 +417,7 @@ export const getTimeline = async (userId) => {
     });
   });
 
-  // 3. Badges unlocked
-  achievements.forEach(item => {
-    timeline.push({
-      type: 'badge',
-      title: `Unlocked: ${item.title}`,
-      detail: `Earned ${item.tier.toUpperCase()} tier credentials.`,
-      date: item.earnedAt
-    });
-  });
-
-  // 4. Resume improvements
+  // 2. Resume improvements
   resumes.forEach((item, idx) => {
     timeline.push({
       type: 'resume',

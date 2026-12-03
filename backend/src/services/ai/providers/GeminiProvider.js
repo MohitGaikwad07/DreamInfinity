@@ -23,7 +23,11 @@ export class GeminiProvider {
       const response = await this.client.models.generateContent({
         model: this.model,
         contents,
-        config: { systemInstruction, responseMimeType: responseFormat === 'json' ? 'application/json' : 'text/plain' },
+        config: {
+          systemInstruction,
+          responseMimeType: responseFormat === 'json' ? 'application/json' : 'text/plain',
+          temperature: responseFormat === 'json' ? 0.2 : 0.4,
+        },
       });
       const text = response.text?.trim();
       if (!text) throw new Error('The AI provider returned an empty response.');

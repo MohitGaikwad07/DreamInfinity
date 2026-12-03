@@ -53,7 +53,6 @@ export const TopNavbar = ({ user, onMenu, onLogout, onSettings }) => {
 
   const getNotifIcon = (type) => {
     switch (type) {
-      case 'xp': return <FiZap className="text-amber-400" />;
       case 'interview': return <FiMic className="text-pink-400" />;
       case 'coding': return <FiCode className="text-blue-400" />;
       default: return <FiAward className="text-violet-400" />;

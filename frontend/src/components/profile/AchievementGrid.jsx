@@ -3,20 +3,10 @@ import { FiAward, FiZap, FiTarget, FiActivity, FiTrendingUp } from 'react-icons/
 
 export const AchievementGrid = ({ achievements, activity }) => {
   const data = achievements || {
-    xp: 0,
-    level: 1,
     longestStreak: 0,
     careerScore: 0,
     interviewReadiness: 0,
     badges: []
-  };
-
-  const getRank = (lvl) => {
-    if (lvl >= 30) return 'Grandmaster';
-    if (lvl >= 20) return 'Master';
-    if (lvl >= 10) return 'Expert';
-    if (lvl >= 5) return 'Specialist';
-    return 'Novice';
   };
 
   const getBadgeClass = (tier) => {
@@ -35,8 +25,8 @@ export const AchievementGrid = ({ achievements, activity }) => {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-base font-bold text-violet-100">Achievements & Stats</h2>
-        <p className="text-xs text-violet-100/50 mt-0.5">Platform engagement indicators and gamification statistics.</p>
+        <h2 className="text-base font-bold text-violet-100">Performance & Milestones</h2>
+        <p className="text-xs text-violet-100/50 mt-0.5">Platform engagement indicators and interview readiness.</p>
       </div>
 
       <div className="achievement-grid">

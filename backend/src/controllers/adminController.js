@@ -34,13 +34,6 @@ export const getDashboardOverviewStats = async (req, res, next) => {
     ]);
     const averageResumeScore = Math.round(avgResumeScoreResult[0]?.avgScore || 0);
 
-    // Calculate total coins and XP in circulation
-    const gamificationTotals = await User.aggregate([
-      { $group: { _id: null, totalCoins: { $sum: '$coins' }, totalXP: { $sum: '$xp' } } }
-    ]);
-    const totalCoinsCirculation = gamificationTotals[0]?.totalCoins || 0;
-    const totalXPCirculation = gamificationTotals[0]?.totalXP || 0;
-
     // Get 5 most recent signups
     const recentSignups = await User.find()
       .select('name email role createdAt')
@@ -64,8 +57,6 @@ export const getDashboardOverviewStats = async (req, res, next) => {
         totalInterviews,
         userRegistrationStats,
         averageResumeScore,
-        totalCoinsCirculation,
-        totalXPCirculation,
         recentSignups,
         recentActivity
       },
@@ -120,7 +111,7 @@ export const getAllUsers = async (req, res, next) => {
 export const updateUser = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { name, role, coins, xp, level } = req.body;
+    const { name, role } = req.body;
 
     const user = await User.findById(id);
     if (!user) {
@@ -129,9 +120,6 @@ export const updateUser = async (req, res, next) => {
 
     if (name !== undefined) user.name = name;
     if (role !== undefined) user.role = role;
-    if (coins !== undefined) user.coins = Number(coins);
-    if (xp !== undefined) user.xp = Number(xp);
-    if (level !== undefined) user.level = Number(level);
 
     await user.save();
 
@@ -177,7 +165,7 @@ export const deleteUser = async (req, res, next) => {
 
 export const createUser = async (req, res, next) => {
   try {
-    const { name, email, password, role, coins, xp, level } = req.body;
+    const { name, email, password, role } = req.body;
 
     const existingUser = await User.findOne({ email: email.toLowerCase() });
     if (existingUser) {
@@ -189,9 +177,6 @@ export const createUser = async (req, res, next) => {
       email: email.toLowerCase(),
       password,
       role: role || 'user',
-      coins: Number(coins) || 0,
-      xp: Number(xp) || 0,
-      level: Number(level) || 1,
       isEmailVerified: true,
     });
 

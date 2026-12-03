@@ -39,6 +39,7 @@ export const updateCurrentProfile = createAsyncThunk('auth/updateProfile', async
 
 const fulfilledAuth = (state, action) => {
   state.loading = false;
+  state.initialized = true;
   state.error = null;
   state.user = action.payload.user;
   state.token = action.payload.token;
@@ -47,7 +48,7 @@ const fulfilledAuth = (state, action) => {
 };
 
 const initialToken = getStoredToken();
-const initialState = { user: null, token: initialToken, isAuthenticated: Boolean(initialToken), loading: false, initialized: false, error: null };
+const initialState = { user: null, token: initialToken, isAuthenticated: false, loading: false, initialized: !initialToken, error: null };
 
 const authSlice = createSlice({
   name: 'auth',
@@ -64,9 +65,9 @@ const authSlice = createSlice({
       .addCase(loginUser.fulfilled, fulfilledAuth)
       .addCase(loginWithGoogle.pending, (state) => { state.loading = true; state.error = null; })
       .addCase(loginWithGoogle.fulfilled, fulfilledAuth)
-      .addCase(loadCurrentUser.pending, (state) => { state.loading = true; })
-      .addCase(loadCurrentUser.fulfilled, (state, action) => { state.loading = false; state.initialized = true; state.user = action.payload.user; state.isAuthenticated = true; })
-      .addCase(loadCurrentUser.rejected, (state, action) => { state.loading = false; state.initialized = true; state.user = null; state.token = null; state.isAuthenticated = false; state.error = action.payload; clearStoredToken(); })
+      .addCase(loadCurrentUser.pending, (state) => { state.loading = true; state.error = null; })
+      .addCase(loadCurrentUser.fulfilled, (state, action) => { state.loading = false; state.initialized = true; state.user = action.payload.user; state.isAuthenticated = true; state.error = null; })
+      .addCase(loadCurrentUser.rejected, (state) => { state.loading = false; state.initialized = true; state.user = null; state.token = null; state.isAuthenticated = false; state.error = null; clearStoredToken(); })
       .addCase(logoutUser.fulfilled, (state) => { Object.assign(state, { user: null, token: null, isAuthenticated: false, error: null }); clearStoredToken(); })
       .addCase(logoutUser.rejected, (state) => { Object.assign(state, { user: null, token: null, isAuthenticated: false }); clearStoredToken(); })
       .addCase(updateCurrentProfile.pending, (state) => { state.loading = true; state.error = null; })
