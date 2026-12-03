@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useRef, useMemo } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { 
   FiBell, 
@@ -9,12 +9,21 @@ import {
   FiSettings, 
   FiUser, 
   FiZap, 
-  FiCheck, 
   FiTrash2, 
   FiMic, 
   FiCode, 
   FiAward,
-  FiLogOut 
+  FiLogOut,
+  FiHome,
+  FiFileText,
+  FiMessageCircle,
+  FiVideo,
+  FiBriefcase,
+  FiUsers,
+  FiBarChart2,
+  FiShield,
+  FiX,
+  FiArrowRight
 } from 'react-icons/fi';
 import { 
   fetchNotifications, 
@@ -23,10 +32,35 @@ import {
 } from '../../redux/slices/notificationSlice.js';
 import toast from 'react-hot-toast';
 
+const WORKSPACE_ITEMS = [
+  { label: 'Dashboard', desc: 'Overview, quick actions, and tasks', path: '/dashboard', icon: FiHome, keywords: 'home overview stats goals streak' },
+  { label: 'Resume Analyzer', desc: 'Upload resume and check ATS score', path: '/resume', icon: FiFileText, keywords: 'resume cv pdf ats score feedback' },
+  { label: 'AI Career Assistant', desc: 'Chat with Dream Infinity mentor', path: '/assistant', icon: FiMessageCircle, keywords: 'ai chat assistant mentor copilot help' },
+  { label: 'AI Mock Interview', desc: 'Practice technical & behavioral rounds', path: '/mock-interview', icon: FiMic, keywords: 'mock interview practice questions evaluation' },
+  { label: 'Human Interview', desc: 'Live peer video interview rooms', path: '/video-interview', icon: FiVideo, keywords: 'human video call room peer live' },
+  { label: 'Skill Gap Analyzer', desc: 'Assess readiness and learning roadmap', path: '/skill-gap', icon: FiBriefcase, keywords: 'skill gap readiness roadmap learning company' },
+  { label: 'Community Hub', desc: 'Interview experiences and discussions', path: '/community', icon: FiUsers, keywords: 'community forum posts experiences questions' },
+  { label: 'Analytics', desc: 'Progress trends and score history', path: '/analytics', icon: FiBarChart2, keywords: 'analytics progress charts scores trends' },
+  { label: 'Profile', desc: 'Manage projects, skills, and credentials', path: '/profile', icon: FiUser, keywords: 'profile projects certificates skills portfolio' },
+  { label: 'Settings', desc: 'Theme, audio, and notification preferences', action: 'settings', icon: FiSettings, keywords: 'settings theme dark light mode preferences audio' },
+];
+
+const ADMIN_ITEMS = [
+  { label: 'Admin Dashboard', desc: 'System metrics and user overview', path: '/admin/dashboard', icon: FiShield, keywords: 'admin stats overview' },
+  { label: 'Manage Users', desc: 'User accounts and roles', path: '/admin/users', icon: FiUsers, keywords: 'admin users accounts roles' },
+  { label: 'Community Moderation', desc: 'Review reported or pending threads', path: '/admin/community', icon: FiMessageCircle, keywords: 'admin community moderation' },
+];
+
 export const TopNavbar = ({ user, onMenu, onLogout, onSettings }) => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
   const [showNotif, setShowNotif] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const searchRef = useRef(null);
+  const inputRef = useRef(null);
   const { notifications } = useSelector((state) => state.notifications);
 
   useEffect(() => {
@@ -34,6 +68,90 @@ export const TopNavbar = ({ user, onMenu, onLogout, onSettings }) => {
       dispatch(fetchNotifications());
     }
   }, [dispatch, user]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (searchRef.current && !searchRef.current.contains(e.target)) {
+        setSearchOpen(false);
+      }
+    };
+    const handleShortcut = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        inputRef.current?.focus();
+        setSearchOpen(true);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleShortcut);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleShortcut);
+    };
+  }, []);
+
+  const searchableItems = useMemo(() => {
+    const base = user?.role === 'admin' ? [...WORKSPACE_ITEMS, ...ADMIN_ITEMS] : WORKSPACE_ITEMS;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return base.slice(0, 6);
+
+    const matched = base.filter((item) =>
+      item.label.toLowerCase().includes(q) ||
+      item.desc.toLowerCase().includes(q) ||
+      item.keywords.toLowerCase().includes(q)
+    );
+
+    return [
+      ...matched,
+      {
+        label: `Search Community for "${searchQuery.trim()}"`,
+        desc: 'Find interview posts and questions',
+        path: `/community?search=${encodeURIComponent(searchQuery.trim())}`,
+        icon: FiSearch,
+      },
+      {
+        label: `Ask AI about "${searchQuery.trim()}"`,
+        desc: 'Open AI Career Assistant with this query',
+        path: `/assistant?prompt=${encodeURIComponent(searchQuery.trim())}`,
+        icon: FiZap,
+      },
+    ];
+  }, [searchQuery, user?.role]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [searchQuery]);
+
+  const handleSelectItem = (item) => {
+    if (!item) return;
+    setSearchOpen(false);
+    setSearchQuery('');
+    if (item.action === 'settings') {
+      onSettings?.();
+    } else if (item.path) {
+      navigate(item.path);
+    }
+  };
+
+  const handleSearchKeyDown = (e) => {
+    if (!searchOpen && (e.key === 'ArrowDown' || e.key === 'Enter')) {
+      setSearchOpen(true);
+      return;
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev + 1) % Math.max(1, searchableItems.length));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev - 1 + searchableItems.length) % Math.max(1, searchableItems.length));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      handleSelectItem(searchableItems[activeIndex] || searchableItems[0]);
+    } else if (e.key === 'Escape') {
+      setSearchOpen(false);
+      inputRef.current?.blur();
+    }
+  };
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
@@ -62,10 +180,68 @@ export const TopNavbar = ({ user, onMenu, onLogout, onSettings }) => {
   return (
     <header className="dashboard-topbar">
       <button className="lg:hidden" onClick={onMenu}><FiMenu /></button>
-      <label className="dashboard-search">
-        <FiSearch />
-        <input placeholder="Search your workspace" />
-      </label>
+      <div className="relative" ref={searchRef}>
+        <label className="dashboard-search">
+          <FiSearch className="shrink-0" />
+          <input
+            ref={inputRef}
+            type="text"
+            value={searchQuery}
+            onFocus={() => setSearchOpen(true)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setSearchOpen(true);
+            }}
+            onKeyDown={handleSearchKeyDown}
+            placeholder="Search your workspace (Ctrl+K)"
+            aria-label="Search your workspace"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                inputRef.current?.focus();
+              }}
+              className="text-violet-200/50 hover:text-white p-0.5"
+              aria-label="Clear search"
+            >
+              <FiX size={14} />
+            </button>
+          )}
+        </label>
+
+        {searchOpen && (
+          <div className="workspace-search-dropdown">
+            <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-violet-300/70 border-b border-white/5">
+              {searchQuery.trim() ? 'Search Results' : 'Quick Navigation'}
+            </div>
+            <div className="max-h-72 overflow-y-auto py-1">
+              {searchableItems.map((item, idx) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={`${item.label}-${idx}`}
+                    type="button"
+                    onClick={() => handleSelectItem(item)}
+                    onMouseEnter={() => setActiveIndex(idx)}
+                    className={`workspace-search-item ${idx === activeIndex ? 'active' : ''}`}
+                  >
+                    <span className="workspace-search-icon">
+                      <Icon size={14} />
+                    </span>
+                    <span className="min-w-0 flex-1 text-left">
+                      <b className="block text-xs truncate">{item.label}</b>
+                      <small className="block text-[11px] truncate opacity-65">{item.desc}</small>
+                    </span>
+                    <FiArrowRight size={13} className="opacity-45 shrink-0" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
 
       <div className="ml-auto flex items-center gap-2 sm:gap-4">
         <Link to="/assistant" className="ai-shortcut">
@@ -142,7 +318,7 @@ export const TopNavbar = ({ user, onMenu, onLogout, onSettings }) => {
             onClick={() => { setMenu(!menu); setShowNotif(false); }} 
             className="flex items-center gap-2"
           >
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-blue-600 font-bold">
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-blue-600 font-bold text-white">
               {user?.name?.[0] || 'U'}
             </span>
             <FiChevronDown className="hidden text-xs sm:block" />

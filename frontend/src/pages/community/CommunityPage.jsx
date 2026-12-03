@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useSearchParams } from 'react-router-dom';
 import { 
   FiArrowDown, 
   FiArrowUp, 
@@ -41,6 +42,7 @@ const time = (date) => {
 
 export const CommunityPage = () => {
   const dispatch = useDispatch();
+  const [searchParams, setSearchParams] = useSearchParams();
   const user = useSelector((state) => state.auth.user);
   const { posts, comments, insight, loading, commentsLoading, filters } = useSelector((state) => state.community);
   
@@ -50,7 +52,7 @@ export const CommunityPage = () => {
   const [selectedPost, setSelectedPost] = useState(null); // Post details / comments sidebar
   const [expandedPosts, setExpandedPosts] = useState({});
   
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => searchParams.get('search') || '');
   
   // Forms
   const [form, setForm] = useState({ type: 'experience', title: '', content: '', company: '', role: '', tags: '' });
@@ -58,6 +60,26 @@ export const CommunityPage = () => {
   const [newComment, setNewComment] = useState('');
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editCommentBody, setEditCommentBody] = useState('');
+
+  useEffect(() => {
+    const paramSearch = searchParams.get('search') || '';
+    if (paramSearch !== query) {
+      setQuery(paramSearch);
+    }
+    if (paramSearch && filters.search !== paramSearch) {
+      dispatch(setFilters({ ...filters, search: paramSearch }));
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const trimmed = query.trim();
+      if ((filters.search || '') !== trimmed) {
+        dispatch(setFilters({ ...filters, search: trimmed || undefined }));
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [query]);
 
   useEffect(() => {
     if (filters.bookmarked) {
@@ -68,7 +90,12 @@ export const CommunityPage = () => {
     dispatch(loadInsights());
   }, [dispatch, filters]);
 
-  const filter = (next) => dispatch(setFilters(next));
+  const filter = (next) => {
+    if (!next.search && searchParams.has('search')) {
+      setSearchParams({}, { replace: true });
+    }
+    dispatch(setFilters(next));
+  };
 
   const submit = async (event) => {
     event.preventDefault();
